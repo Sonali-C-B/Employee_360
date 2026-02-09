@@ -21,8 +21,6 @@
             "employee_dashboard/static/lib/fullcalendar/**",
             "employee_dashboard/static/lib/leaflet/leaflet.css",
             "employee_dashboard/static/lib/leaflet/leaflet.js",
-            # "employee_dashboard/static/src/js/employee_client_action.js",
-            # "employee_dashboard/static/src/xml/employee_client_action_templates.xml",
             "employee_dashboard/static/src/component/js/**",
             "employee_dashboard/static/src/component/xml/**",
         ]
