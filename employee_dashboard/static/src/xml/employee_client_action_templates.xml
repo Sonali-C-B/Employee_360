@@ -1,0 +1,788 @@
+<templates xml:space="preserve">
+
+    <t t-name="employee_client_action.EmployeeClientAction">
+        <div class="p-3" style="height: 100vh; display: flex; flex-direction: column; overflow: hidden;">
+            <!-- Employee selection -->
+            <div class="mb-3" style="flex-shrink: 0;">
+                <label>Select Employee:</label>
+                <select t-on-change="selectEmployee" class="form-select">
+                    <option value="">-- Select employee --</option>
+                    <t t-foreach="state.employees" t-as="emp" t-key="emp.id">
+                        <option t-att-value="emp.id">
+                            <t t-esc="emp.name"/>
+                        </option>
+                    </t>
+                </select>
+            </div>
+
+            <!-- Tabs -->
+            <ul class="nav nav-tabs" style="flex-shrink: 0;">
+                <li class="nav-item">
+                    <a class="nav-link" t-att-class="{active: state.activeTab === 'details'}" t-on-click="() => this.changeTab('details')">Details</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" t-att-class="{active: state.activeTab === 'summary'}" t-on-click="() => this.changeTab('summary')">Summary</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" t-att-class="{active: state.activeTab === 'pjp'}" t-on-click="() => this.changeTab('pjp')">PJP</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" t-att-class="{active: state.activeTab === 'visits'}" t-on-click="() => this.changeTab('visits')">Visits</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" t-att-class="{active: state.activeTab === 'orders'}" t-on-click="() => this.changeTab('orders')">Orders</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" t-att-class="{active: state.activeTab === 'invoices'}" t-on-click="() => this.changeTab('invoices')">Invoices</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" t-att-class="{active: state.activeTab === 'incentives'}" t-on-click="() => this.changeTab('incentives')">Incentives</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" t-att-class="{active: state.activeTab === 'expenses'}" t-on-click="() => this.changeTab('expenses')">Expenses</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" t-att-class="{active: state.activeTab === 'attendance'}" t-on-click="() => this.changeTab('attendance')">Attendance</a>
+                </li>
+
+            </ul>
+
+            <div class="mt-3" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+                <!-- DETAILS TAB -->
+                <t t-if="state.activeTab === 'details'">
+                    <div t-if="state.details">
+                        <p>
+                            <b>Name:</b>
+                            <t t-esc="state.details.name"/>
+                        </p>
+                        <p>
+                            <b>Email:</b>
+                            <t t-esc="state.details.work_email"/>
+                        </p>
+                        <p>
+                            <b>Phone:</b>
+                            <t t-esc="state.details.work_phone"/>
+                        </p>
+                    </div>
+                    <div t-else="">
+                        Select an employee to view details.
+                    </div>
+                </t>
+
+                <!-- Summary TAB -->
+                <t t-if="state.activeTab === 'summary'">
+                    <div class="row">
+                        <!-- LINE CHART -->
+                        <div class="col-4">
+                            <div class="card">
+                                <div class="card-header fw-bold">Performance Trend</div>
+                                <div class="card-body">
+                                    <canvas id="lineChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PIE CHART -->
+                        <div class="col-4">
+                            <div class="card">
+                                <div class="card-header fw-bold">Work Distribution</div>
+                                <div class="card-body">
+                                    <canvas id="pieChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BAR CHART -->
+                        <div class="col-4">
+                            <div class="card">
+                                <div class="card-header fw-bold">Monthly Target vs Actual</div>
+                                <div class="card-body">
+                                    <canvas id="barChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+
+                <!-- TIMESHEETS TAB -->
+                <t t-if="state.activeTab === 'visits'">
+                    <p><b>Visits:</b></p>
+
+                    <table class="table table-sm">
+                        <thead>
+                            <tr><th>Visit ID</th><th>Outlet</th><th>Date</th><th>Status</th><th>Productive</th><th>Duration</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>123</td>
+                                <td>Outlet 1</td>
+                                <td>11/12/2025</td>
+                                <td>Active</td>
+                                <td>Yes</td>
+                                <td>20 Minutes</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+
+
+                <style>
+                        #my_calendar_container {
+                    width: 100%;
+                    height: 600px;
+                    border: 1px solid #ddd;
+                    border-radius: 8px;
+                    overflow: hidden;
+                }
+                    </style>
+
+                <!-- PJP TAB -->
+                <t t-if="state.activeTab === 'pjp'">
+                    <!-- Customer Selection Screen (Replaces PJP content in same screen) -->
+                    <t t-if="state.showCustomerSelection">
+                        <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+                            <!-- Header with Back Button -->
+                            <div class="d-flex align-items-center mb-3 pb-2 border-bottom" style="flex-shrink: 0;">
+                                <button class="btn btn-primary me-3" t-on-click="goBackToPJP">
+                                    <i class="fa fa-arrow-left"></i>
+                                </button>
+                                <h4 class="mb-0">Add Customers to Beat</h4>
+                            </div>
+
+                            <!-- Beat Selection and Filters -->
+                            <div class="row mb-3" style="flex-shrink: 0;">
+                                <!-- Select Beat Dropdown -->
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">Select Beat</label>
+                                    <select class="form-select" t-on-change="onBeatChange" t-model="state.selectedBeatId">
+                                        <t t-foreach="state.availableBeats" t-as="beat" t-key="beat.id">
+                                            <option t-att-value="beat.id" t-att-selected="beat.id === state.selectedBeatId">
+                                                <t t-esc="beat.beat_number"/> - <t t-esc="beat.name"/>
+                                            </option>
+                                        </t>
+                                    </select>
+                                </div>
+
+                                <!-- Search by Name -->
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">Search by name</label>
+                                    <input type="text"
+                                           class="form-control"
+                                           placeholder="Search..."
+                                           t-on-input="onSearchChange"
+                                           t-model="state.customerSearchText"/>
+                                </div>
+
+                                <!-- Search by Area -->
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">Search by Area</label>
+                                    <select class="form-select" t-on-change="onAreaChange">
+                                        <option value="All">All</option>
+                                        <t t-foreach="getUniqueAreas()" t-as="area" t-key="area">
+                                            <option t-att-value="area">
+                                                <t t-esc="area"/>
+                                            </option>
+                                        </t>
+                                    </select>
+                                </div>
+
+                                <!-- Search by City -->
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">Search by City</label>
+                                    <select class="form-select" t-on-change="onCityChange">
+                                        <option value="All">All</option>
+                                        <t t-foreach="getUniqueCities()" t-as="city" t-key="city">
+                                            <option t-att-value="city">
+                                                <t t-esc="city"/>
+                                            </option>
+                                        </t>
+                                    </select>
+                                </div>
+
+                                <!-- Search by Category -->
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">Search by Category</label>
+                                    <select class="form-select" t-on-change="onCategoryChange">
+                                        <option value="All">All</option>
+                                    </select>
+                                </div>
+
+                                <!-- Save Button -->
+                                <div class="col-md-1 d-flex align-items-end">
+                                    <button class="btn btn-primary w-100" t-on-click="saveCustomerSelection">
+                                        Save
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Customer Table with Scroll -->
+                            <div class="table-responsive" style="flex: 1; overflow-y: auto;">
+                                <table class="table table-hover table-bordered">
+                                    <thead class="table-light sticky-top" style="top: 0; z-index: 10; background: white;">
+                                        <tr>
+                                            <th style="width: 50px;">
+                                                <input type="checkbox" class="form-check-input"/>
+                                            </th>
+                                            <th>Name ▲</th>
+                                            <th>Date</th>
+                                            <th>Area</th>
+                                            <th>AVG Sales</th>
+                                            <th>Outstanding</th>
+                                            <th style="width: 100px;">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-if="state.filteredCustomers.length === 0">
+                                            <tr>
+                                                <td colspan="7" class="text-center text-muted py-4">
+                                                    No customers found
+                                                </td>
+                                            </tr>
+                                        </t>
+                                        <t t-foreach="state.filteredCustomers" t-as="customer" t-key="customer.id">
+                                            <tr t-att-class="{'table-secondary': isCustomerAlreadyInBeat(customer.id)}">
+                                                <td>
+                                                    <input type="checkbox"
+                                                           class="form-check-input"
+                                                           t-att-checked="isCustomerSelected(customer.id)"
+                                                           t-att-disabled="isCustomerAlreadyInBeat(customer.id)"
+                                                           t-on-click="() => this.toggleCustomerSelection(customer.id)"/>
+                                                </td>
+                                                <td>
+                                                    <t t-esc="customer.name"/>
+                                                    <t t-if="isCustomerAlreadyInBeat(customer.id)">
+                                                        <span class="badge bg-info ms-2">Already Added</span>
+                                                    </t>
+                                                </td>
+                                                <td>
+                                                    <t t-esc="customer.create_date ? customer.create_date.split(' ')[0] : '-'"/>
+                                                </td>
+                                                <td>
+                                                    <t t-esc="customer.state_id ? customer.state_id[1] : '-'"/>
+                                                </td>
+                                                <td>0</td>
+                                                <td>0</td>
+                                                <td class="text-center">
+                                                    <t t-if="!isCustomerAlreadyInBeat(customer.id)">
+                                                        <button class="btn btn-primary btn-outline-primary"
+                                                                t-on-click="() => this.addSingleCustomerToBeat(customer.id)"
+                                                                title="Add to Beat">
+                                                            <i class="fa fa-plus"></i>
+                                                        </button>
+                                                    </t>
+                                                    <t t-else="">
+                                                        <button class="btn btn-primary btn-outline-primary"
+                                                                t-on-click="() => this.removeSingleCustomerFromBeat(customer.id)"
+                                                                title="Remove from Beat">
+                                                            <i class="fa fa-minus"></i>
+                                                        </button>
+                                                    </t>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-elif="state.showCalendarSelection">
+                        <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+                            <div class="row mb-3" style="flex-shrink: 0;">
+                                <div class="d-flex align-items-center" style="flex-shrink: 0;">
+                                    <button class="btn btn-primary me-3" t-on-click="goBackToPJP">
+                                        <i class="fa fa-arrow-left"></i>
+                                    </button>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <div style="flex: 1 1 150px;">
+                                        <label>PJP Start Date</label>
+                                        <input type="date" t-on-change="(event) => this.actionBeatStartDate(event.target.value)" style="height: 38px;"
+                                               class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <div style="flex: 1 1 150px;">
+                                        <label>PJP Next Start Date</label>
+                                        <input type="date" t-model="state.pjp_next_start_date" style="height: 38px;"
+                                               class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <div class="d-flex align-items-center mb-3 pb-2" style="flex-shrink: 0;">
+                                        <button class="btn btn-primary me-3" t-on-click="viewHoliday">
+                                            View holiday
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <div class="d-flex align-items-center mb-3 pb-2" style="flex-shrink: 0;">
+                                        <button class="btn btn-primary me-3" t-on-click="actionRepeatDays">
+                                            Repeat days
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="width:100%; height:600px; border:1px solid #ccc; position: relative;">
+<!--                                <iframe id="external_calendar"-->
+<!--                                        src="https://calendar.google.com/calendar/embed?src=en.indian%23holiday%40group.v.calendar.google.com&amp;ctz=Asia/Kolkata"-->
+<!--                                        style="width:100%; height:100%; border:none;"-->
+<!--                                        frameborder="0">-->
+<!--                                </iframe>-->
+
+<!--                                <iframe-->
+<!--                                    id="external_calendar"-->
+<!--                                    src="http://localhost:8069/web?standalone=1#action=504&amp;view_type=calendar"-->
+<!--                                    style="width:100%; height:100%; border:none;"-->
+<!--                                    frameborder="0">-->
+<!--                                </iframe>-->
+
+
+                                <iframe
+                                    id="external_calendar"
+                                    t-att-src="'/beatcalendar?employee_id=' + state.selectedEmployee"
+                                    style="width:100%; height:100%; border:none;"
+                                    frameborder="0">
+                                </iframe>
+<!--                                <BeatCalendar employeeId="state.selectedEmployee"/>-->
+<!--                                <iframe id="month_calendar" style="width:100%; height:100%; border:none;" frameborder="0"/>-->
+                            </div>
+                        </div>
+                    </t>
+                    <!-- PJP Main View -->
+                    <t t-else="">
+                        <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden; height: 100%; max-height: 100%;">
+                            <div class="mb-3 d-flex gap-2" style="flex-shrink: 0;">
+                                <button class="btn btn-primary btn-sm" t-on-click="addBeat">
+                                    <i class="fa fa-plus me-1"></i> Add Beat
+                                </button>
+                                <button class="btn btn-primary btn-sm" t-on-click="addCustomers">
+                                    <i class="fa fa-user-plus me-1"></i> Add Customers
+                                </button>
+                                <button class="btn btn-primary btn-sm" t-on-click="movetoCalendar">
+                                    <i class="fa fa-calendar me-1"></i> View Calendar
+                                </button>
+                                <button class="btn btn-primary btn-sm" t-on-click="actionUpload">
+                                    <i class="fa fa-upload me-1"></i> Upload
+                                </button>
+                            </div>
+
+                            <div t-if="!state.selectedEmployee" class="alert alert-info" style="flex-shrink: 0;">
+                                <i class="fa fa-info-circle me-2"></i>
+                                Please select an employee to view PJP beats.
+                            </div>
+
+                            <div t-elif="state.beats.length === 0" class="alert alert-warning" style="flex-shrink: 0;">
+                                <i class="fa fa-exclamation-triangle me-2"></i>
+                                No beats mapped to this employee. Click "Add Beat" to create one automatically.
+                            </div>
+
+                            <!-- HORIZONTAL SCROLLABLE BEAT CONTAINER -->
+                            <div t-else=""
+                                 style="flex: 1; overflow-x: auto; overflow-y: hidden; display: flex; gap: 15px; padding: 10px; height: calc(100vh - 280px);">
+                                <t t-foreach="state.beats" t-as="beat" t-key="beat.id">
+                                    <div style="min-width: 320px; max-width: 320px; height: 100%; flex-shrink: 0;">
+                                        <div class="card shadow-sm" style="display: flex; flex-direction: column; height: 100%; max-height: 100%;">
+                                            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center" style="flex-shrink: 0;">
+                                                <div class="flex-grow-1 text-center">
+                                                    <div class="fw-bold">
+                                                        <i class="fa fa-map-marker me-2"></i>
+                                                        <t t-esc="beat.beat_number"/>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="card-body p-2" style="flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0;">
+                                                <t t-if="state.beatCustomers[beat.id] &amp;&amp; state.beatCustomers[beat.id].length > 0">
+                                                    <t t-foreach="state.beatCustomers[beat.id]" t-as="beatLine" t-key="beatLine.id">
+                                                        <div class="card mb-2 p-2 shadow-sm"
+                                                             style="border-left: 4px solid #0d6efd; cursor: pointer;"
+                                                             t-on-click="() => this.openBeatLineForm(beatLine.id)">
+                                                            <div class="d-flex justify-content-between align-items-start">
+                                                                <div class="flex-grow-1">
+                                                                    <div class="fw-bold mb-1" style="font-size: 0.9em;">
+                                                                        <t t-esc="beatLine.partner_id[1]"/>
+                                                                    </div>
+                                                                    <div t-if="beatLine.partner_phone || beatLine.partner_mobile"
+                                                                         class="text-muted"
+                                                                         style="font-size: 0.75em;">
+                                                                        <i class="fa fa-phone me-1"></i>
+                                                                        <t t-esc="beatLine.partner_phone || beatLine.partner_mobile"/>
+                                                                    </div>
+                                                                    <div t-if="beatLine.partner_email"
+                                                                         class="text-muted"
+                                                                         style="font-size: 0.75em;">
+                                                                        <i class="fa fa-envelope me-1"></i>
+                                                                        <t t-esc="beatLine.partner_email"/>
+                                                                    </div>
+                                                                    <div t-if="beatLine.notes"
+                                                                         class="text-muted mt-1"
+                                                                         style="font-size: 0.7em; font-style: italic;">
+                                                                        <t t-esc="beatLine.notes"/>
+                                                                    </div>
+                                                                </div>
+                                                                <small class="text-muted">
+                                                                    <i class="fa fa-edit"></i>
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                    </t>
+                                                </t>
+                                                <div t-else="" class="text-muted text-center py-3">
+                                                    <i class="fa fa-users fa-2x mb-2 d-block"></i>
+                                                    <small>No customers mapped</small>
+                                                </div>
+                                            </div>
+                                            <div class="card-footer bg-light text-center py-1" style="flex-shrink: 0;">
+                                                <small class="text-muted">
+                                                    <i class="fa fa-users me-1"></i>
+                                                    <t t-esc="beat.customer_count || 0"/>
+                                                    <t t-if="beat.customer_count === 1">Customer</t>
+                                                    <t t-else="">Customers</t>
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                </t>
+                <style>
+                    #my_calendar_container {
+                        height: 350px !important;
+                        width: 100% !important;
+                        overflow: hidden !important;
+                        position: relative !important;
+                    }
+                    .table-responsive {
+                        max-height: 400px;
+                        overflow-y: auto;
+                    }
+
+                    #orderTable thead th {
+                        box-shadow: 0 2px 2px -1px rgba(0,0,0,0.4);
+                    }
+
+                    #orderTable thead th {
+                        background-color: #007bff;
+                        color: #fff;
+                        position: sticky;
+                        top: 0;
+                        z-index: 10;
+                        text-align: left; /* optional */
+                        padding: 8px;
+                    }
+
+                    .calendar-wrapper {
+                        width: 100%;
+                        height: 100%;
+                        overflow: hidden;           /* keep it inside the div */
+                        position: relative;         /* required */
+                    }
+
+                    .calendar-box {
+                        width: 100%;
+                        height: 100%;
+                        position: relative;
+                    }
+
+                </style>
+                <t t-if="state.activeTab === 'orders'">
+                    <div class="d-flex gap-3 mb-3 align-items-end" style="align-items: flex-end;">
+                        <!-- 1. Customer -->
+                        <div style="flex: 1 1 150px;">
+                            <label>Customer</label>
+                            <input type="text"
+                                   t-model="state.filters.customer"
+                                   style="height: 38px;"
+                                   class="form-control"
+                                   placeholder="Search Customer..."
+                                   t-on-input="applyOrderFilters" />
+                        </div>
+
+                        <!-- 2. From Date -->
+                        <div style="flex: 1 1 150px;">
+                            <label>From Date</label>
+                            <input type="date"
+                                   t-model="state.filters.from_date"
+                                   style="height: 38px;"
+                                   class="form-control"
+                                   t-on-change="applyOrderFilters" />
+                        </div>
+
+                        <!-- 3. End Date -->
+                        <div style="flex: 1 1 150px;">
+                            <label>End Date</label>
+                            <input type="date"
+                                   t-model="state.filters.to_date"
+                                   style="height: 38px;"
+                                   class="form-control"
+                                   t-on-change="applyOrderFilters" />
+                        </div>
+
+                        <!-- 4. Status -->
+                        <div style="flex: 1 1 150px;">
+                            <label>Status</label>
+                            <select
+                                    t-model="state.filters.status"
+                                    style="height: 38px;"
+                                    class="form-control"
+                                    t-on-change="applyOrderFilters">
+                                <option value="">All</option>
+                                <option value="draft">Draft</option>
+                                <option value="sent">Sent</option>
+                                <option value="sale">Sale</option>
+                                <option value="cancel">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-responsive table-sm" id="orderTable">
+                            <thead style="background-color: #007bff; color: #fff;">
+                                <tr><th>Order ID</th><th>Outlet</th><th>Date</th><th>Status</th><th>Amount</th><th>Items</th></tr>
+                            </thead>
+                            <t t-if="state.orders">
+                                <tbody t-foreach="state.orders" t-as="l" t-key="l.id">
+                                    <tr>
+                                        <td><t t-esc="l.name"/></td>
+                                        <td><t t-esc="l.partner_id and l.partner_id[1]"/></td>
+                                        <td><t t-esc="l.date_order"/></td>
+                                        <td><t t-esc="l.state"/></td>
+                                        <td><t t-esc="l.amount_total"/></td>
+                                        <td><t t-esc="l.item_count"/></td>
+                                    </tr>
+                                </tbody>
+                            </t>
+                            <t t-else="">
+                                <tbody>
+                                    <tr>
+                                        <td class="text-center" colspan="6">No active Orders</td>
+                                    </tr>
+                                </tbody>
+                            </t>
+                        </table>
+                    </div>
+                </t>
+
+                <t t-if="state.activeTab === 'invoices'">
+                    <div class="d-flex gap-3 mb-3 align-items-end" style="align-items: flex-end;">
+                        <!-- 1. Customer -->
+                        <div style="flex: 1 1 150px;">
+                            <label>Customer</label>
+                            <input type="text"
+                                   t-model="state.invoiceFilter.customer"
+                                   style="height: 38px;"
+                                   class="form-control"
+                                   placeholder="Search Customer..."
+                                   t-on-input="applyInvoiceFilters" />
+                        </div>
+
+                        <!-- 2. From Date -->
+                        <div style="flex: 1 1 150px;">
+                            <label>From Date</label>
+                            <input type="date"
+                                   t-model="state.invoiceFilter.from_date"
+                                   style="height: 38px;"
+                                   class="form-control"
+                                   t-on-change="applyInvoiceFilters" />
+                        </div>
+
+                        <!-- 3. End Date -->
+                        <div style="flex: 1 1 150px;">
+                            <label>End Date</label>
+                            <input type="date"
+                                   t-model="state.invoiceFilter.to_date"
+                                   style="height: 38px;"
+                                   class="form-control"
+                                   t-on-change="applyInvoiceFilters" />
+                        </div>
+
+                        <!-- 4. Status -->
+                        <div style="flex: 1 1 150px;">
+                            <label>Status</label>
+                            <select
+                                    t-model="state.invoiceFilter.status"
+                                    style="height: 38px;"
+                                    class="form-control"
+                                    t-on-change="applyInvoiceFilters">
+                                <option value="">All</option>
+                                <option value="draft">Draft</option>
+                                <option value="posted">Posted</option>
+                                <option value="cancel">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+
+
+
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-responsive table-sm" id="invoiceTable">
+                            <thead style="background-color: #007bff; color: #fff;">
+                                <tr><th>Invoice ID</th><th>Outlet</th><th>Date</th><th>Status</th><th>Amount</th><th>Items</th></tr>
+                            </thead>
+                            <t t-if="state.invoices">
+                                <tbody t-foreach="state.invoices" t-as="l" t-key="l.id">
+                                    <tr>
+                                        <td><t t-esc="l.name"/></td>
+                                        <td><t t-esc="l.partner_id and l.partner_id[1]"/></td>
+                                        <td><t t-esc="l.invoice_date"/></td>
+                                        <td><t t-esc="l.state"/></td>
+                                        <td><t t-esc="l.amount_total"/></td>
+                                        <td><t t-esc="l.item_count"/></td>
+                                    </tr>
+                                </tbody>
+                            </t>
+                            <t t-else="">
+                                <tbody>
+                                    <tr>
+                                        <td class="text-center" colspan="6">No active Invoices</td>
+                                    </tr>
+                                </tbody>
+                            </t>
+                        </table>
+                    </div>
+                </t>
+
+                <t t-if="state.activeTab === 'incentives'">
+                    <div>No active Incentives</div>
+                    <div id="incentiveMap" style="height:70vh; width:100%; border:1px solid #ccc; border-radius:6px;"></div>
+                </t>
+
+                <t t-if="state.activeTab === 'expenses'">
+                    <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+                        <!-- Filters -->
+                        <div class="row mb-3" style="flex-shrink: 0;">
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">From Date</label>
+                                <input type="date"
+                                       class="form-control"
+                                       t-model="state.expenseFromDate"
+                                       t-on-change="onExpenseDateChange"/>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">To Date</label>
+                                <input type="date"
+                                       class="form-control"
+                                       t-model="state.expenseToDate"
+                                       t-on-change="onExpenseDateChange"/>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">Select Status</label>
+                                <select class="form-select" t-on-change="onExpenseStatusChange" t-model="state.expenseStatus">
+                                    <option value="all">All</option>
+                                    <option value="draft">Not Submitted</option>
+                                    <option value="reported">Submitted</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="done">Paid</option>
+                                    <option value="refused">Refused</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Expense Table -->
+                        <div class="table-responsive" style="flex: 1; overflow-y: auto;">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-primary sticky-top" style="top: 0; z-index: 10;">
+                                    <tr>
+                                        <th>Month</th>
+                                        <th>Status</th>
+                                        <th>TA</th>
+                                        <th>DA</th>
+                                        <th>Other</th>
+                                        <th>Total Amt</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="state.expenseRecords.length === 0">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">
+                                                No expense records found
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-foreach="state.expenseRecords" t-as="expense" t-key="expense.month">
+                                        <tr>
+                                            <td><t t-esc="expense.month"/></td>
+                                            <td><t t-esc="expense.status"/></td>
+                                            <td><t t-esc="expense.ta"/></td>
+                                            <td><t t-esc="expense.da"/></td>
+                                            <td><t t-esc="expense.other"/></td>
+                                            <td class="fw-bold"><t t-esc="expense.totalAmt"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+
+                <t t-if="state.activeTab === 'attendance'">
+                    <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+                        <!-- Date Range Filters -->
+                        <div class="row mb-3" style="flex-shrink: 0;">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">From Date</label>
+                                <input type="date"
+                                       class="form-control"
+                                       t-model="state.attendanceFromDate"
+                                       t-on-change="onAttendanceDateChange"/>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">To Date</label>
+                                <input type="date"
+                                       class="form-control"
+                                       t-model="state.attendanceToDate"
+                                       t-on-change="onAttendanceDateChange"/>
+                            </div>
+                        </div>
+
+                        <!-- Attendance Table -->
+                        <div class="table-responsive" style="flex: 1; overflow-y: auto;">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-primary sticky-top" style="top: 0; z-index: 10;">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Attendance</th>
+                                        <th>Start</th>
+                                        <th>End</th>
+                                        <th>Total working Hrs</th>
+                                        <th>Marketing Working</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="state.attendanceRecords.length === 0">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">
+                                                No attendance records found
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-foreach="state.attendanceRecords" t-as="attendance" t-key="attendance.id">
+                                        <tr>
+                                            <td><t t-esc="attendance.date"/></td>
+                                            <td><t t-esc="attendance.status"/></td>
+                                            <td><t t-esc="attendance.startTime"/></td>
+                                            <td><t t-esc="attendance.endTime"/></td>
+                                            <td><t t-esc="attendance.totalWorkingHrs"/></td>
+                                            <!-- <td><t t-esc="attendance.workingDistance"/></td> -->
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+
+
+
+            </div>
+        </div>
+    </t>
+
+<!--    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"/>-->
+
+</templates>

@@ -1,0 +1,47 @@
+/* wrapper must have fixed height so FullCalendar has a base to compute from */
+#contained_calendar_wrapper {
+  width: 100%;
+  height: 520px;     /* <-- change to desired height */
+  max-height: 80vh;
+  overflow: hidden;
+  border: 1px solid #e6e6e6;
+  border-radius: 6px;
+  position: relative;
+  background: #fff;
+}
+
+/* calendar container must fill wrapper exactly */
+#month_calendar {
+  width: 100%;
+  height: 100% !important;
+}
+
+/* force internal fc view to respect parent height */
+#month_calendar .fc-view-harness,
+#month_calendar .fc-scroller,
+#month_calendar .fc-view {
+  height: 100% !important;
+  max-height: 100% !important;
+}
+
+/* hide Odoo calendar widgets if they appear outside our wrapper */
+/*.o_calendar_widget,*/
+/*.o_calendar_view,*/
+/*.o_calendar_page,*/
+/*.o_calendar_sidebar {*/
+/*  display: none !important;*/
+/*}*/
+
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr); /* max 5 per row */
+    gap: 15px;
+    width: 100%;
+    padding: 10px;
+}
+
+.card-grid .card {
+    min-height: 150px;     /* adjust as needed */
+    box-sizing: border-box;
+}
+
