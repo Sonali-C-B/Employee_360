@@ -17,7 +17,6 @@ export class AttendanceList extends Component {
             attendanceToDate: "",
         });
 
-        // Listen for refresh events from TodayVisit
         useBus(this.env.bus, 'attendance-refresh', async () => {
             console.log("🔄 Received attendance-refresh event");
             await this.loadAttendanceData();
@@ -28,7 +27,6 @@ export class AttendanceList extends Component {
         });
 
         onMounted(() => {
-            // Set up interval to refresh data every 30 seconds if there's an active attendance
             this.refreshInterval = setInterval(async () => {
                 const hasActiveAttendance = this.state.attendanceRecords.some(
                     record => record.status === 'In Progress'
@@ -37,31 +35,24 @@ export class AttendanceList extends Component {
                     console.log("Auto-refreshing attendance data...");
                     await this.loadAttendanceData();
                 }
-            }, 30000); // 30 seconds
+            }, 30000); 
         });
 
         onWillUnmount(() => {
-            // Clean up the interval when component is destroyed
             if (this.refreshInterval) {
                 clearInterval(this.refreshInterval);
             }
         });
     }
 
-    /**
-     * Convert UTC datetime string to local datetime
-     */
     convertUTCToLocal(utcDateString) {
         if (!utcDateString) return null;
         
-        // Handle both with and without 'Z' suffix
         const utcDate = new Date(utcDateString + (utcDateString.includes('Z') ? '' : 'Z'));
         return utcDate;
     }
 
-    /**
-     * Format date to local date string (YYYY-MM-DD)
-     */
+    
     formatLocalDate(date) {
         if (!date) return "";
         const year = date.getFullYear();
@@ -186,8 +177,6 @@ export class AttendanceList extends Component {
 
                     const dayOfWeek = checkInLocal.getDay();
                     
-                    // CRITICAL FIX: Determine status based on check_out
-                    // Check if check_out is null, false, or empty
                     const hasCheckedOut = record.check_out && record.check_out !== false;
                     
                     if (!hasCheckedOut) {

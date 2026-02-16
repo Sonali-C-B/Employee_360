@@ -31,8 +31,8 @@
                 </div>
             </div>
 
-            <div t-if="!getEmployeeId()" class="alert alert-info">
-                <i class="fa fa-info-circle me-2"></i>
+            <div t-if="!getEmployeeId()" class="alert alert-primary">
+                <i class="fa fa-primary-circle me-2"></i>
                 Please select an employee to view visits.
             </div>
 
@@ -81,7 +81,7 @@
                                 <td><t t-esc="formatTime(visit.actual_start_time)"/></td>
                                 <td><t t-esc="formatTime(visit.actual_end_time)"/></td>
                                 <td>
-                                    <span class="badge bg-info">
+                                    <span class="badge bg-primary">
                                         <t t-esc="visit.duration_display"/>
                                     </span>
                                 </td>

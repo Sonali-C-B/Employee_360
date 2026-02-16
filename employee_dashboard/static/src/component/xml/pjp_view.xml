@@ -3,6 +3,7 @@
     <t t-name="employee_dashboard.PJPList">
 
         <t t-if="state.showCustomerSelection">
+            <!-- Customer Selection View - Same as before -->
             <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
                 <div class="d-flex align-items-center mb-3 pb-2 border-bottom" style="flex-shrink: 0;">
                     <button class="btn btn-primary me-3" t-on-click="goBackToPJP">
@@ -125,7 +126,7 @@
                                             </button>
                                         </t>
                                         <t t-else="">
-                                            <button class="btn btn-sm btn-outline-primary"
+                                            <button class="btn btn-sm btn-outline-danger"
                                                     t-on-click="() => this.removeSingleCustomerFromBeat(customer.id)"
                                                     title="Remove from Beat">
                                                 <i class="fa fa-minus"></i>
@@ -150,7 +151,6 @@
                         <h4 class="mb-0">Calendar View - Beat Rotation</h4>
                     </div>
 
-                    <!-- SIMPLIFIED CALENDAR CONTROLS - JUST ROTATION FREQUENCY -->
                     <div class="d-flex justify-content-between align-items-center mb-3 bg-light p-3 rounded">
                         <button class="btn btn-outline-primary" t-on-click="previousMonth">
                             <i class="fa fa-chevron-left"></i> Previous
@@ -161,17 +161,18 @@
                                 <t t-esc="getMonthName()"/> <t t-esc="state.currentYear"/>
                             </h3>
                             
-                            <!-- SIMPLE ROTATION FREQUENCY INPUT -->
+                            <!-- ROTATION FREQUENCY WITH VALIDATION -->
                             <div class="d-flex align-items-center gap-2 border-start ps-3">
-                                <label class="mb-0 fw-bold text-primary">Rotation Frequency:</label>
+                                
                                 <input type="number" 
                                        class="form-control form-control-sm" 
                                        style="width: 80px;"
-                                       min="1"
+                                       t-att-min="state.beats.length"
+                                       step="1"
                                        t-model="state.rotationFrequency"
                                        t-on-input="onRotationFrequencyChange"
                                        placeholder="Days"/>
-                                <button class="btn btn-sm btn-success" t-on-click="rotateBeats">
+                                <button class="btn btn-sm btn-primary" t-on-click="rotateBeats">
                                     <i class="fa fa-refresh me-1"></i> Rotate
                                 </button>
                             </div>
@@ -181,6 +182,8 @@
                             Next <i class="fa fa-chevron-right"></i>
                         </button>
                     </div>
+                    
+                    
                 </div>
 
                 <div class="calendar-content-section">
@@ -190,7 +193,7 @@
                             <div class="beats-sidebar-content">
                                 <h5 class="mb-2">
                                     <i class="fa fa-map-marker me-2"></i>
-                                    Beats 
+                                    Beats (<t t-esc="state.beats.length"/>)
                                 </h5>
 
                                 <div class="mb-3">
@@ -268,7 +271,8 @@
                                                  t-att-class="{
                                                      'current-month': dateData.isCurrentMonth,
                                                      'other-month': !dateData.isCurrentMonth,
-                                                     'today': dateData.isToday
+                                                     'today': dateData.isToday,
+                                                     'rotation-highlight': dateData.isInRotationCycle
                                                  }"
                                                  t-on-dragover="(ev) => this.onCalendarDragOver(ev, dateData)"
                                                  t-on-dragenter="(ev) => this.onCalendarDragEnter(ev, dateData)"
@@ -304,6 +308,7 @@
         </t>
 
         <t t-else="">
+            <!-- Main PJP View - Same as before -->
             <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden; height: 100%; max-height: 100%;">
                 <div class="mb-3 d-flex gap-2" style="flex-shrink: 0;padding:5px;" >
                     <button class="btn btn-primary btn-sm" t-on-click="openCreatePJPModal">
@@ -595,6 +600,11 @@
             .calendar-date-cell.today {
                 border: 2px solid #0d6efd;
                 background: #e7f1ff;
+            }
+
+            .calendar-date-cell.rotation-highlight {
+                background: #fff3cd !important;
+                border: 2px solid #ffc107 !important;
             }
 
             .calendar-date-cell:hover {

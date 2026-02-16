@@ -67,6 +67,8 @@ export class PJPList extends Component {
         if (value > 0) {
             this.state.rotationFrequency = value;
         }
+        // Regenerate calendar when rotation frequency changes
+        this.generateCalendar();
     }
 
     async rotateBeats() {
@@ -77,6 +79,18 @@ export class PJPList extends Component {
 
         if (this.state.rotationFrequency < 1) {
             this.notification.add("Please enter valid rotation frequency (minimum 1)", { type: "warning" });
+            return;
+        }
+
+        // Validate rotation frequency against number of beats
+        const beatCount = this.state.beats.length;
+        if (this.state.rotationFrequency < beatCount) {
+            this.notification.add(
+                `Rotation frequency (${this.state.rotationFrequency}) must be at least equal to number of beats (${beatCount}). Please increase the rotation frequency to ${beatCount} or more.`, 
+                { type: "warning" }
+            );
+            // Auto-adjust to minimum required
+            this.state.rotationFrequency = beatCount;
             return;
         }
 
@@ -158,7 +172,8 @@ export class PJPList extends Component {
                 isCurrentMonth: true,
                 isWeekend: currentDate.getDay() === 0 || currentDate.getDay() === 6,
                 isToday: this.isToday(currentDate),
-                fullDate: this.formatDate(currentDate)
+                fullDate: this.formatDate(currentDate),
+                isInRotationCycle: this.isDateInRotationCycle(currentDate)
             });
         }
         
@@ -175,6 +190,54 @@ export class PJPList extends Component {
         }
         
         this.state.calendarDates = dates;
+    }
+
+    isDateInRotationCycle(date) {
+        // Get today's date at midnight
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        // Get the date to check at midnight
+        const checkDate = new Date(date);
+        checkDate.setHours(0, 0, 0, 0);
+        
+        // Get the first day of the month being viewed
+        const viewingMonthFirstDay = new Date(this.state.currentYear, this.state.currentMonth, 1);
+        viewingMonthFirstDay.setHours(0, 0, 0, 0);
+        
+        // Get current month's first day
+        const currentMonthFirstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+        currentMonthFirstDay.setHours(0, 0, 0, 0);
+        
+        // Don't highlight past months at all
+        if (viewingMonthFirstDay < currentMonthFirstDay) {
+            return false;
+        }
+        
+        // Determine the reference date for rotation cycle
+        let referenceDate;
+        
+        if (viewingMonthFirstDay.getTime() === currentMonthFirstDay.getTime()) {
+            // Current month: use today as reference
+            referenceDate = today;
+        } else {
+            // Future month: use first day of that month as reference
+            referenceDate = viewingMonthFirstDay;
+        }
+        
+        // Only highlight if date is on or after reference date
+        if (checkDate < referenceDate) {
+            return false;
+        }
+        
+        // Calculate days difference from reference date
+        const timeDiff = checkDate.getTime() - referenceDate.getTime();
+        const daysDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+        
+        // Highlight if within rotation frequency days from reference date (inclusive)
+        // RF=2: daysDiff 0,1 (2 days total)
+        // RF=4: daysDiff 0,1,2,3 (4 days total)
+        return daysDiff >= 0 && daysDiff < this.state.rotationFrequency;
     }
 
     formatDate(date) {
@@ -520,6 +583,7 @@ export class PJPList extends Component {
 
     // ==================== BEAT OPERATIONS ====================
 
+    // Allow creating multiple beats without automatic date assignment
     async addBeat() {
         if (!this.props.employeeId) {
             this.notification.add("Please select an employee first", { type: "warning" });
@@ -536,9 +600,12 @@ export class PJPList extends Component {
             const beatCount = this.state.beats.length + 1;
             const beatName = `${employee[0].name} - Beat ${beatCount}`;
 
+            // Do NOT set beat_date - allow multiple beats to be created without dates
+            // User will assign dates via calendar drag-and-drop
             const newBeatIds = await this.orm.create("beat.module", [{
                 name: beatName,
                 employee_id: this.props.employeeId,
+                // No beat_date - allows creating multiple beats
             }]);
 
             this.notification.add("Beat created successfully!", { type: "success" });
@@ -581,6 +648,7 @@ export class PJPList extends Component {
         try {
             const [beat] = await this.orm.read("beat.module", [beatId], ["employee_id"]);
 
+            // Cloned beat inherits no date - user assigns via calendar
             const newBeatIds = await this.orm.create("beat.module", [{
                 name: newName,
                 employee_id: beat.employee_id[0],
@@ -883,4 +951,4 @@ export class PJPList extends Component {
     }
 }
 
-PJPList.template = "employee_dashboard.PJPList"
+PJPList.template = "employee_dashboard.PJPList";

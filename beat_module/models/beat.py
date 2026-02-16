@@ -1,4 +1,9 @@
 from odoo import models, fields, api
+from odoo.exceptions import UserError, ValidationError
+import logging
+
+_logger = logging.getLogger(__name__)
+
 
 class BeatModule(models.Model):
     _name = 'beat.module'
@@ -6,15 +11,18 @@ class BeatModule(models.Model):
     _order = 'beat_number'
 
     beat_number = fields.Char(
-    string='Beat Number', 
-    required=True, 
-    copy=False, 
-    readonly=True, 
-    default='New'
-)
+        string='Beat Number', 
+        required=True, 
+        copy=False, 
+        readonly=True, 
+        default='New'
+    )
     name = fields.Char(string='Name', required=True)
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
-    beat_date = fields.Date(string='Beat Date')
+    beat_date = fields.Date(
+        string='Assigned Date', 
+
+    )
     beat_line_ids = fields.One2many(
         'beat.line',
         'beat_id',
@@ -25,17 +33,55 @@ class BeatModule(models.Model):
         compute='_compute_customer_count',
         store=True
     )
+    status = fields.Selection([
+        ('draft', 'Draft'),
+        ('pending', 'Pending'),
+        ('in_progress', 'In Progress'),
+        ('completed', 'Completed'),
+        ('swapped', 'Swapped'),
+    ], string='Status', default='pending', tracking=True)
+    
+    swap_reason = fields.Text(string='Swap Reason')
+    swapped_date = fields.Datetime(string='Swapped Date')
+    swapped_to_beat_id = fields.Many2one('beat.module', string='Swapped To Beat')
+    swapped_from_beat_id = fields.Many2one('beat.module', string='Swapped From Beat')
+    swap_history = fields.Text(string='Swap History', compute='_compute_swap_history', store=False)
     
     @api.depends('beat_line_ids')
     def _compute_customer_count(self):
         for record in self:
             record.customer_count = len(record.beat_line_ids)
 
+    @api.depends('swap_reason', 'swapped_date', 'swapped_to_beat_id', 'swapped_from_beat_id')
+    def _compute_swap_history(self):
+        for record in self:
+            if record.status == 'swapped' and record.swap_reason:
+                history = f"Swapped on {record.swapped_date}\n"
+                history += f"Reason: {record.swap_reason}\n"
+                if record.swapped_to_beat_id:
+                    history += f"Swapped to: {record.swapped_to_beat_id.beat_number} - {record.swapped_to_beat_id.name}"
+                record.swap_history = history
+            elif record.swapped_from_beat_id:
+                record.swap_history = f"Swapped from: {record.swapped_from_beat_id.beat_number}"
+            else:
+                record.swap_history = ""
+
     @api.model
     def create(self, vals):
         if not vals.get('beat_number') or vals.get('beat_number') == 'New':
             vals['beat_number'] = self.env['ir.sequence'].next_by_code('beat.module.sequence') or 'New'
-        return super(BeatModule, self).create(vals)
+        
+        record = super(BeatModule, self).create(vals)
+        
+        record._check_one_beat_per_day()
+        return record
+
+    def write(self, vals):
+        """Override write to check constraint before saving"""
+        result = super(BeatModule, self).write(vals)
+        if 'beat_date' in vals or 'employee_id' in vals:
+            self._check_one_beat_per_day()
+        return result
 
     def name_get(self):
         result = []
@@ -43,6 +89,78 @@ class BeatModule(models.Model):
             name = f"[{record.beat_number}] {record.name}"
             result.append((record.id, name))
         return result
+
+    @api.constrains('beat_date', 'employee_id')
+    def _check_one_beat_per_day(self):
+        """
+        Enforce ONE DAY ONE BEAT rule
+        Only one beat can be assigned to an employee per day
+        """
+        for record in self:
+            if record.beat_date and record.employee_id:
+                existing_beats = self.search([
+                    ('id', '!=', record.id),
+                    ('employee_id', '=', record.employee_id.id),
+                    ('beat_date', '=', record.beat_date),
+                ])
+                
+                if existing_beats:
+                    raise ValidationError(
+                        f"Only one beat can be assigned per day!\n\n"
+                        f"Employee '{record.employee_id.name}' already has "
+                        f"beat '{existing_beats[0].beat_number}' assigned on {record.beat_date}.\n\n"
+                        f"Please choose a different date or remove the existing beat first."
+                    )
+    
+    def action_start_beat(self):
+        self.ensure_one()
+        if self.status in ['pending', 'draft']:
+            self.status = 'in_progress'
+            _logger.info(f"Beat {self.beat_number} started")
+            return True
+        return False
+
+    def action_complete_beat(self):
+        self.ensure_one()
+        if self.status == 'in_progress':
+            self.status = 'completed'
+            _logger.info(f"Beat {self.beat_number} completed")
+            return True
+        return False
+        
+    def action_swap_beat(self, new_beat_id, reason):
+        self.ensure_one()
+        
+        if not new_beat_id or not reason:
+            return {'success': False, 'error': 'New beat ID and reason are required'}
+        
+        new_beat = self.env['beat.module'].browse(new_beat_id)
+        
+        if not new_beat.exists():
+            return {'success': False, 'error': 'Selected beat does not exist'}
+        
+        if new_beat.status == 'in_progress':
+            return {'success': False, 'error': 'Selected beat is already in progress'}
+        
+        self.write({
+            'status': 'swapped',
+            'swap_reason': reason,
+            'swapped_date': fields.Datetime.now(),
+            'swapped_to_beat_id': new_beat.id,
+        })
+        
+        new_beat.write({
+            'status': 'in_progress',
+            'swapped_from_beat_id': self.id,
+        })
+        
+        return {
+            'success': True,
+            'message': f'Beat successfully swapped and started: {new_beat.beat_number}',
+            'new_beat_id': new_beat.id,
+            'new_beat_name': new_beat.name,
+            'new_beat_number': new_beat.beat_number,
+        }
 
 
 class BeatLine(models.Model):
@@ -75,7 +193,6 @@ class BeatLine(models.Model):
 
     @api.onchange('partner_id')
     def _onchange_partner_id(self):
-        """Auto-fill phone and email when partner is selected"""
         if self.partner_id:
             pass
 
@@ -101,4 +218,5 @@ class ResPartner(models.Model):
     def _compute_beat_count(self):
         for record in self:
             record.beat_count = len(record.beat_line_ids)
+
 

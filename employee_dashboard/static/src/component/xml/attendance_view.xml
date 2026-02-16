@@ -103,7 +103,7 @@
                                 
                                 <!-- Check-in Time -->
                                 <td class="align-middle">
-                                    <i class="fa fa-sign-in me-1 text-success"></i>
+                                    <i class="fa fa-sign-in me-1 text-primary"></i>
                                     <strong><t t-esc="attendance.startTime"/></strong>
                                 </td>
                                 
@@ -250,10 +250,10 @@
                         </div>
                         <div class="col-md-3">
                             <div class="d-flex align-items-center">
-                                <i class="fa fa-check-circle fa-2x text-success me-3"></i>
+                                <i class="fa fa-check-circle fa-2x text-primary me-3"></i>
                                 <div>
                                     <small class="text-muted d-block">Present Days</small>
-                                    <h5 class="mb-0 text-success">
+                                    <h5 class="mb-0 text-primary">
                                         <t t-esc="state.attendanceRecords.filter(a => a.status === 'Present').length"/>
                                     </h5>
                                 </div>
