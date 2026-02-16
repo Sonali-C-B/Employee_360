@@ -47,15 +47,10 @@ export class TodayVisit extends Component {
             allProducts: [],
             filteredProducts: [],
             productSearchText: "",
-            selectedProductCategory: "",
-            productCategories: [],
             selectedProducts: {},
             customerOrders: [],
             customerVisits: [],
             lastOrderDetails: null,
-
-            // Day ended state
-            dayEnded: false,
             
             startDayForm: {
                 todayWorkPlan: "Customer Visit",
@@ -139,30 +134,6 @@ export class TodayVisit extends Component {
                     ["id", "partner_id", "partner_phone", "partner_mobile", "sequence"],
                     { order: "sequence asc" }
                 );
-
-                // Fetch additional partner details for each beat line
-                for (const line of beatLines) {
-                    if (line.partner_id && line.partner_id[0]) {
-                        const [partner] = await this.orm.searchRead(
-                            "res.partner",
-                            [["id", "=", line.partner_id[0]]],
-                            ["id", "name", "phone", "mobile", "category_id", "company_type", "street", "street2", "city", "state_id", "zip", "industry_id"]
-                        );
-                        if (partner) {
-                            line.partner_category = partner.category_id ? partner.category_id[1] : "";
-                            line.partner_type = partner.company_type === 'company' ? 'Company' : 'Individual';
-                            const addressParts = [];
-                            if (partner.street) addressParts.push(partner.street);
-                            if (partner.street2) addressParts.push(partner.street2);
-                            if (partner.city) addressParts.push(partner.city);
-                            if (partner.state_id) addressParts.push(partner.state_id[1]);
-                            if (partner.zip) addressParts.push(partner.zip);
-                            line.partner_address = addressParts.join(', ') || "";
-                            line.partner_business_type = partner.industry_id ? partner.industry_id[1] : "";
-                        }
-                    }
-                }
-
                 beat.beatLines = beatLines;
                 beat.customerCount = beatLines.length;
                 
@@ -297,15 +268,13 @@ export class TodayVisit extends Component {
                 });
 
                 const hasCheckedOut = attendance.check_out && attendance.check_out !== false;
-
+                
                 if (!hasCheckedOut) {
-                    console.log("Day is ACTIVE (no check-out)");
+                    console.log("✅ Day is ACTIVE (no check-out)");
                     this.state.dayStarted = true;
-                    this.state.dayEnded = false;
                 } else {
-                    console.log("Day has ENDED (check-out exists)");
+                    console.log("❌ Day has ENDED (check-out exists)");
                     this.state.dayStarted = false;
-                    this.state.dayEnded = true;
                     this.state.beatStarted = false;
                     this.state.currentAttendanceId = null;
                     this.state.activeVisit = null;
@@ -314,9 +283,8 @@ export class TodayVisit extends Component {
                     this.state.customerSummary = null;
                 }
             } else {
-                console.log("No attendance record for today");
+                console.log("ℹ️ No attendance record for today");
                 this.state.dayStarted = false;
-                this.state.dayEnded = false;
                 this.state.beatStarted = false;
                 this.state.currentAttendanceId = null;
                 this.state.activeVisit = null;
@@ -602,7 +570,7 @@ export class TodayVisit extends Component {
             const [partner] = await this.orm.searchRead(
                 "res.partner",
                 [["id", "=", partnerId]],
-                ["name", "phone", "mobile", "email", "credit", "debit", "category_id", "company_type", "street", "street2", "city", "state_id", "zip", "industry_id"]
+                ["name", "phone", "mobile", "email", "credit", "debit"]
             );
 
             const allOrders = await this.orm.searchRead(
@@ -631,14 +599,6 @@ export class TodayVisit extends Component {
 
             const totalSales = confirmedOrders.reduce((sum, order) => sum + (order.amount_total || 0), 0);
 
-            // Build address string
-            const addrParts = [];
-            if (partner.street) addrParts.push(partner.street);
-            if (partner.street2) addrParts.push(partner.street2);
-            if (partner.city) addrParts.push(partner.city);
-            if (partner.state_id) addrParts.push(partner.state_id[1]);
-            if (partner.zip) addrParts.push(partner.zip);
-
             this.state.customerSummary = {
                 name: partner.name,
                 phone: partner.phone || partner.mobile,
@@ -647,10 +607,6 @@ export class TodayVisit extends Component {
                 orderCount: confirmedOrders.length,
                 visitCount: visits.length,
                 lastOrderDate: lastOrderDate,
-                customerCategory: partner.category_id ? partner.category_id[1] : "",
-                customerType: partner.company_type === 'company' ? 'Company' : 'Individual',
-                address: addrParts.join(', ') || "",
-                businessType: partner.industry_id ? partner.industry_id[1] : "",
             };
 
         } catch (error) {
@@ -869,23 +825,10 @@ export class TodayVisit extends Component {
 
             this.state.allProducts = products;
             this.state.filteredProducts = products;
-
-            // Load product categories for dropdown
-            const categories = await this.orm.searchRead(
-                "product.category",
-                [],
-                ["id", "name", "complete_name"]
-            );
-            this.state.productCategories = categories;
         } catch (error) {
             console.error("Error loading products:", error);
             this.notification.add("Failed to load products", { type: "danger" });
         }
-    }
-
-    onProductCategoryChange(ev) {
-        this.state.selectedProductCategory = ev.target.value;
-        this.filterProducts();
     }
 
     onProductSearchChange(ev) {
@@ -894,25 +837,14 @@ export class TodayVisit extends Component {
     }
 
     filterProducts() {
-        let filtered = [...this.state.allProducts];
-
-        // Filter by search text
-        if (this.state.productSearchText) {
-            filtered = filtered.filter(product =>
+        if (!this.state.productSearchText) {
+            this.state.filteredProducts = [...this.state.allProducts];
+        } else {
+            this.state.filteredProducts = this.state.allProducts.filter(product =>
                 product.name.toLowerCase().includes(this.state.productSearchText) ||
                 (product.default_code && product.default_code.toLowerCase().includes(this.state.productSearchText))
             );
         }
-
-        // Filter by product category
-        if (this.state.selectedProductCategory) {
-            const catId = parseInt(this.state.selectedProductCategory);
-            filtered = filtered.filter(product =>
-                product.categ_id && product.categ_id[0] === catId
-            );
-        }
-
-        this.state.filteredProducts = filtered;
     }
 
     onQuantityChange(productId, quantity) {
@@ -1408,23 +1340,17 @@ export class TodayVisit extends Component {
     }
     
 
-    getAvailableBeatsForSwitch() {
+    getAvailableBeatsForSwitch() {  
         const today = new Date().toISOString().slice(0, 10);
-
+        
         return this.state.beats.filter(b => {
             // Exclude the currently active beat
             if (b.id === this.state.selectedBeat?.id) return false;
-
+            
             if (b.beat_date !== today) return false;
-
-            // Only show beats that have incomplete visits (not all completed)
-            if (!b.beatLines || b.beatLines.length === 0) return false;
-
-            const hasIncompleteVisits = b.beatLines.some(line =>
-                !line.visitStatus || line.visitStatus.status !== 'completed'
-            );
-
-            return hasIncompleteVisits;
+            
+            // Include all other beats for today regardless of status
+            return true;
         });
     }
 
@@ -1682,10 +1608,9 @@ export class TodayVisit extends Component {
             console.log("Checkout result:", result);
 
             if (result.success) {
-                console.log("Checkout successful! Resetting all state...");
-
+                console.log("✅ Checkout successful! Resetting all state...");
+                
                 this.state.dayStarted = false;
-                this.state.dayEnded = true;
                 this.state.beatStarted = false;
                 this.state.activeVisit = null;
                 this.state.selectedBeat = null;
