@@ -66,15 +66,17 @@ class BeatModule(models.Model):
             else:
                 record.swap_history = ""
 
-    @api.model
-    def create(self, vals):
-        if not vals.get('beat_number') or vals.get('beat_number') == 'New':
-            vals['beat_number'] = self.env['ir.sequence'].next_by_code('beat.module.sequence') or 'New'
-        
-        record = super(BeatModule, self).create(vals)
-        
-        record._check_one_beat_per_day()
-        return record
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('beat_number') or vals.get('beat_number') == 'New':
+                vals['beat_number'] = self.env['ir.sequence'].next_by_code('beat.module.sequence') or 'New'
+
+        records = super(BeatModule, self).create(vals_list)
+
+        for record in records:
+            record._check_one_beat_per_day()
+        return records
 
     def write(self, vals):
         """Override write to check constraint before saving"""
