@@ -48,6 +48,8 @@ export class TodayVisit extends Component {
             allProducts: [],
             filteredProducts: [],
             productSearchText: "",
+            selectedCategoryId: "",
+            productCategories: [],
             selectedProducts: {},
             customerOrders: [],
             customerVisits: [],
@@ -574,7 +576,9 @@ export class TodayVisit extends Component {
             const [partner] = await this.orm.searchRead(
                 "res.partner",
                 [["id", "=", partnerId]],
-                ["name", "phone", "mobile", "email", "credit", "debit"]
+                ["name", "phone", "mobile", "email", "credit", "debit",
+                 "category_id", "company_type", "street", "street2", "city",
+                 "state_id", "zip", "country_id", "industry_id", "function"]
             );
 
             const allOrders = await this.orm.searchRead(
@@ -603,6 +607,16 @@ export class TodayVisit extends Component {
 
             const totalSales = confirmedOrders.reduce((sum, order) => sum + (order.amount_total || 0), 0);
 
+            // Build address string
+            const addressParts = [];
+            if (partner.street) addressParts.push(partner.street);
+            if (partner.street2) addressParts.push(partner.street2);
+            if (partner.city) addressParts.push(partner.city);
+            if (partner.state_id) addressParts.push(partner.state_id[1]);
+            if (partner.zip) addressParts.push(partner.zip);
+            if (partner.country_id) addressParts.push(partner.country_id[1]);
+            const fullAddress = addressParts.join(', ');
+
             this.state.customerSummary = {
                 name: partner.name,
                 phone: partner.phone || partner.mobile,
@@ -611,6 +625,15 @@ export class TodayVisit extends Component {
                 orderCount: confirmedOrders.length,
                 visitCount: visits.length,
                 lastOrderDate: lastOrderDate,
+                // Additional customer details
+                category: partner.category_id && partner.category_id.length > 0
+                    ? partner.category_id.map(c => c[1] || c).join(', ')
+                    : '',
+                companyType: partner.company_type === 'company' ? 'Company' : 'Individual',
+                address: fullAddress,
+                mobile: partner.mobile || '',
+                email: partner.email || '',
+                businessType: partner.industry_id ? partner.industry_id[1] : '',
             };
 
         } catch (error) {
@@ -820,8 +843,10 @@ export class TodayVisit extends Component {
 
         this.state.showQuickOrder = true;
         this.state.quickOrderTab = 'orders';
-        
+        this.state.selectedCategoryId = "";
+
         await this.loadProducts();
+        await this.loadProductCategories();
         await this.loadCustomerOrders();
         await this.loadCustomerVisits();
         await this.loadLastOrderDetails();
@@ -831,6 +856,7 @@ export class TodayVisit extends Component {
         this.state.showQuickOrder = false;
         this.state.selectedProducts = {};
         this.state.productSearchText = "";
+        this.state.selectedCategoryId = "";
     }
 
     async loadProducts() {
@@ -849,20 +875,51 @@ export class TodayVisit extends Component {
         }
     }
 
+    async loadProductCategories() {
+        try {
+            const categories = await this.orm.searchRead(
+                "product.category",
+                [],
+                ["id", "name", "complete_name"],
+                { order: "complete_name asc" }
+            );
+            this.state.productCategories = categories;
+        } catch (error) {
+            console.error("Error loading product categories:", error);
+            this.state.productCategories = [];
+        }
+    }
+
     onProductSearchChange(ev) {
         this.state.productSearchText = ev.target.value.toLowerCase();
         this.filterProducts();
     }
 
+    onCategoryChange(ev) {
+        this.state.selectedCategoryId = ev.target.value;
+        this.filterProducts();
+    }
+
     filterProducts() {
-        if (!this.state.productSearchText) {
-            this.state.filteredProducts = [...this.state.allProducts];
-        } else {
-            this.state.filteredProducts = this.state.allProducts.filter(product =>
+        let filtered = [...this.state.allProducts];
+
+        // Filter by category
+        if (this.state.selectedCategoryId) {
+            const categId = parseInt(this.state.selectedCategoryId);
+            filtered = filtered.filter(product =>
+                product.categ_id && product.categ_id[0] === categId
+            );
+        }
+
+        // Filter by search text
+        if (this.state.productSearchText) {
+            filtered = filtered.filter(product =>
                 product.name.toLowerCase().includes(this.state.productSearchText) ||
                 (product.default_code && product.default_code.toLowerCase().includes(this.state.productSearchText))
             );
         }
+
+        this.state.filteredProducts = filtered;
     }
 
     onQuantityChange(productId, quantity) {
@@ -1405,13 +1462,16 @@ export class TodayVisit extends Component {
         return allBeats.filter(b => {
             // Exclude the currently active beat
             if (b.id === this.state.selectedBeat?.id) return false;
-            
+
             if (b.beat_date !== today) return false;
+
+            // Exclude beats that are already completed or swapped
+            if (b.status === 'completed' || b.status === 'swapped') return false;
 
             // Only show beats that have at least one customer
             if (!b.beatLines || b.beatLines.length === 0) return false;
 
-            // Only show beats that have incomplete visits (not all completed)
+            // Only show beats that have at least one incomplete (not visited) customer
             const hasIncompleteVisits = b.beatLines.some(line =>
                 !line.visitStatus || line.visitStatus.status !== 'completed'
             );

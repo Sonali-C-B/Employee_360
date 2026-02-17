@@ -50,10 +50,56 @@
                             <div>
                                 <i class="fa fa-user me-2"></i>
                                 <strong><t t-esc="state.customerSummary.name"/></strong>
+                                <t t-if="state.customerSummary.companyType">
+                                    <span class="badge bg-light text-primary ms-2">
+                                        <t t-esc="state.customerSummary.companyType"/>
+                                    </span>
+                                </t>
                             </div>
                         </div>
                     </div>
                     <div class="card-body py-3">
+                        <!-- Customer Details Row -->
+                        <div class="row g-2 mb-3">
+                            <t t-if="state.customerSummary.category">
+                                <div class="col-md-4 col-6">
+                                    <small class="text-muted d-block">Category</small>
+                                    <strong><i class="fa fa-tag me-1"></i><t t-esc="state.customerSummary.category"/></strong>
+                                </div>
+                            </t>
+                            <t t-if="state.customerSummary.businessType">
+                                <div class="col-md-4 col-6">
+                                    <small class="text-muted d-block">Business Type</small>
+                                    <strong><i class="fa fa-industry me-1"></i><t t-esc="state.customerSummary.businessType"/></strong>
+                                </div>
+                            </t>
+                            <t t-if="state.customerSummary.phone">
+                                <div class="col-md-4 col-6">
+                                    <small class="text-muted d-block">Phone</small>
+                                    <strong><i class="fa fa-phone me-1"></i><t t-esc="state.customerSummary.phone"/></strong>
+                                </div>
+                            </t>
+                            <t t-if="state.customerSummary.mobile &amp;&amp; state.customerSummary.mobile !== state.customerSummary.phone">
+                                <div class="col-md-4 col-6">
+                                    <small class="text-muted d-block">Mobile</small>
+                                    <strong><i class="fa fa-mobile me-1"></i><t t-esc="state.customerSummary.mobile"/></strong>
+                                </div>
+                            </t>
+                            <t t-if="state.customerSummary.email">
+                                <div class="col-md-4 col-6">
+                                    <small class="text-muted d-block">Email</small>
+                                    <strong><i class="fa fa-envelope me-1"></i><t t-esc="state.customerSummary.email"/></strong>
+                                </div>
+                            </t>
+                            <t t-if="state.customerSummary.address">
+                                <div class="col-12">
+                                    <small class="text-muted d-block">Address</small>
+                                    <strong><i class="fa fa-map-marker me-1"></i><t t-esc="state.customerSummary.address"/></strong>
+                                </div>
+                            </t>
+                        </div>
+                        <hr class="my-2"/>
+                        <!-- Action Buttons -->
                         <div class="d-flex justify-content-center gap-3 flex-wrap">
                             <button class="btn btn-outline-primary btn-lg px-4" t-on-click="() => this.openQuickOrder()">
                                 <i class="fa fa-shopping-cart me-2"></i> Quick Order
@@ -292,9 +338,13 @@
                                                                     <i class="fa fa-map-marker me-2 text-primary"></i>
                                                                     <strong><t t-esc="beat.beat_number"/> - <t t-esc="beat.name"/></strong>
                                                                 </h6>
-                                                                <small class="text-muted">
+                                                                <small class="text-muted me-3">
                                                                     <i class="fa fa-users me-1"></i>
                                                                     <t t-esc="beat.customerCount || 0"/> Customers
+                                                                </small>
+                                                                <small class="text-muted">
+                                                                    <i class="fa fa-tasks me-1"></i>
+                                                                    Pending: <t t-esc="(beat.beatLines || []).filter(l => !l.visitStatus || l.visitStatus.status !== 'completed').length"/> visits
                                                                 </small>
                                                             </div>
                                                             <div>
@@ -646,12 +696,26 @@
                             
                             <!-- CREATE ORDER TAB -->
                             <div t-if="state.quickOrderTab === 'orders'" class="p-3">
-                                <div class="mb-3">
-                                    <input type="text" 
-                                           class="form-control form-control-lg" 
-                                           placeholder="Search products (e.g., Maida, Rice, Sugar)..."
-                                           t-model="state.productSearchText"
-                                           t-on-input="(ev) => this.onProductSearchChange(ev)"/>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-md-4">
+                                        <select class="form-select form-select-lg"
+                                                t-on-change="(ev) => this.onCategoryChange(ev)">
+                                            <option value="">All Categories</option>
+                                            <t t-foreach="state.productCategories" t-as="cat" t-key="cat.id">
+                                                <option t-att-value="cat.id"
+                                                        t-att-selected="state.selectedCategoryId == cat.id">
+                                                    <t t-esc="cat.complete_name || cat.name"/>
+                                                </option>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <input type="text"
+                                               class="form-control form-control-lg"
+                                               placeholder="Search products (e.g., Maida, Rice, Sugar)..."
+                                               t-model="state.productSearchText"
+                                               t-on-input="(ev) => this.onProductSearchChange(ev)"/>
+                                    </div>
                                 </div>
                                 <div class="table-responsive" style="max-height: 50vh; overflow-y: auto;">
                                     <table class="table table-hover table-bordered">
