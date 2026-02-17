@@ -1,6 +1,6 @@
 <templates xml:space="preserve">
     <t t-name="employee_dashboard.ExpenseList">
-        <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+        <div style="flex: 1; display: flex; flex-direction: column; overflow-y: auto;">
             <!-- Filters -->
             <div class="row mb-3" style="flex-shrink: 0;">
                 <div class="col-md-3">

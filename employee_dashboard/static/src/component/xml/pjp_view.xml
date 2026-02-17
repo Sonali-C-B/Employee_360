@@ -4,7 +4,7 @@
 
         <t t-if="state.showCustomerSelection">
             <!-- Customer Selection View - Same as before -->
-            <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="flex: 1; display: flex; flex-direction: column; overflow-y: auto;">
                 <div class="d-flex align-items-center mb-3 pb-2 border-bottom" style="flex-shrink: 0;">
                     <button class="btn btn-primary me-3" t-on-click="goBackToPJP">
                         <i class="fa fa-arrow-left"></i>
@@ -309,7 +309,7 @@
 
         <t t-else="">
             <!-- Main PJP View - Same as before -->
-            <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden; height: 100%; max-height: 100%;">
+            <div style="flex: 1; display: flex; flex-direction: column; overflow-y: auto; height: 100%; max-height: 100%;">
                 <div class="mb-3 d-flex gap-2" style="flex-shrink: 0;padding:5px;" >
                     <button class="btn btn-primary btn-sm" t-on-click="openCreatePJPModal">
                         <i class="fa fa-plus me-1"></i> Create PJP
