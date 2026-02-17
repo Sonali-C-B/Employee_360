@@ -1465,13 +1465,11 @@ export class TodayVisit extends Component {
 
             if (b.beat_date !== today) return false;
 
-            // Exclude beats that are already completed or swapped
-            if (b.status === 'completed' || b.status === 'swapped') return false;
-
             // Only show beats that have at least one customer
             if (!b.beatLines || b.beatLines.length === 0) return false;
 
             // Only show beats that have at least one incomplete (not visited) customer
+            // This is the primary filter - beats with all visits completed are excluded
             const hasIncompleteVisits = b.beatLines.some(line =>
                 !line.visitStatus || line.visitStatus.status !== 'completed'
             );

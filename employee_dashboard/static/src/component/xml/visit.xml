@@ -7,7 +7,7 @@
          ======================================================================== -->
     
     <t t-name="employee_dashboard.VisitList">
-        <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden; height: 100%;">
+        <div style="flex: 1; display: flex; flex-direction: column; overflow-y: auto; height: 100%;">
             
             <!-- Header Section -->
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="flex-shrink: 0;">
