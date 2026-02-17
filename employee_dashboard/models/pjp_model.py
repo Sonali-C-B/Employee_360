@@ -103,15 +103,14 @@ class HrEmployee(models.Model):
                     # First cycle: use original beat
                     original_beat.write({'beat_date': current_date})
                 else:
-                    # Subsequent cycles: create NEW beat with same customers and same beat_number
+                    # Subsequent cycles: create NEW beat with same customers
                     beat_lines = self.env['beat.line'].search([
                         ('beat_id', '=', original_beat.id)
                     ])
-
-                    # Create new beat preserving the original beat_number
+                    
+                    # Create new beat
                     new_beat = self.env['beat.module'].create({
-                        'name': original_beat.name,
-                        'beat_number': original_beat.beat_number,
+                        'name': f"{original_beat.name} (Rotation {rotation_cycles + 1})",
                         'employee_id': self.id,
                         'beat_date': current_date,
                     })
