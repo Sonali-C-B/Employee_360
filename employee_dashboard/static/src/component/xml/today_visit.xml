@@ -50,56 +50,11 @@
                             <div>
                                 <i class="fa fa-user me-2"></i>
                                 <strong><t t-esc="state.customerSummary.name"/></strong>
-                                <t t-if="state.customerSummary.companyType">
-                                    <span class="badge bg-light text-primary ms-2">
-                                        <t t-esc="state.customerSummary.companyType"/>
-                                    </span>
-                                </t>
                             </div>
                         </div>
                     </div>
                     <div class="card-body py-3">
-                        <!-- Customer Details Row -->
-                        <div class="row g-2 mb-3">
-                            <t t-if="state.customerSummary.category">
-                                <div class="col-md-4 col-6">
-                                    <small class="text-muted d-block">Category</small>
-                                    <strong><i class="fa fa-tag me-1"></i><t t-esc="state.customerSummary.category"/></strong>
-                                </div>
-                            </t>
-                            <t t-if="state.customerSummary.businessType">
-                                <div class="col-md-4 col-6">
-                                    <small class="text-muted d-block">Business Type</small>
-                                    <strong><i class="fa fa-industry me-1"></i><t t-esc="state.customerSummary.businessType"/></strong>
-                                </div>
-                            </t>
-                            <t t-if="state.customerSummary.phone">
-                                <div class="col-md-4 col-6">
-                                    <small class="text-muted d-block">Phone</small>
-                                    <strong><i class="fa fa-phone me-1"></i><t t-esc="state.customerSummary.phone"/></strong>
-                                </div>
-                            </t>
-                            <t t-if="state.customerSummary.mobile &amp;&amp; state.customerSummary.mobile !== state.customerSummary.phone">
-                                <div class="col-md-4 col-6">
-                                    <small class="text-muted d-block">Mobile</small>
-                                    <strong><i class="fa fa-mobile me-1"></i><t t-esc="state.customerSummary.mobile"/></strong>
-                                </div>
-                            </t>
-                            <t t-if="state.customerSummary.email">
-                                <div class="col-md-4 col-6">
-                                    <small class="text-muted d-block">Email</small>
-                                    <strong><i class="fa fa-envelope me-1"></i><t t-esc="state.customerSummary.email"/></strong>
-                                </div>
-                            </t>
-                            <t t-if="state.customerSummary.address">
-                                <div class="col-12">
-                                    <small class="text-muted d-block">Address</small>
-                                    <strong><i class="fa fa-map-marker me-1"></i><t t-esc="state.customerSummary.address"/></strong>
-                                </div>
-                            </t>
-                        </div>
-                        <hr class="my-2"/>
-                        <!-- Action Buttons -->
+                         <!-- Action Buttons -->
                         <div class="d-flex justify-content-center gap-3 flex-wrap">
                             <button class="btn btn-outline-primary btn-lg px-4" t-on-click="() => this.openQuickOrder()">
                                 <i class="fa fa-shopping-cart me-2"></i> Quick Order
