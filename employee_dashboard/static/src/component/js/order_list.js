@@ -14,6 +14,8 @@ export class OrdersList extends Component {
             loading: true,
             orders: [],
             orderFilter : {customer: "", from_date: "", to_date: "", status: ""},
+            expandedOrderId: null,
+            expandedOrderLines: [],
         });
 
         onWillStart(async () => {
@@ -38,6 +40,35 @@ export class OrdersList extends Component {
     async applyOrderFilters() {
         const results =  await this.orm.call("hr.employee", "get_account_filtered_data", [this.props.employeeId, this.state.orderFilter]);
         this.state.orders = results || null;
+        // Reset expanded state when filters change
+        this.state.expandedOrderId = null;
+        this.state.expandedOrderLines = [];
+    }
+
+    async toggleOrderDetails(orderId, orderLineIds) {
+        if (this.state.expandedOrderId === orderId) {
+            // Collapse if already expanded
+            this.state.expandedOrderId = null;
+            this.state.expandedOrderLines = [];
+            return;
+        }
+
+        try {
+            if (orderLineIds && orderLineIds.length > 0) {
+                const lines = await this.orm.searchRead(
+                    "sale.order.line",
+                    [["id", "in", orderLineIds]],
+                    ["product_id", "product_uom_qty", "price_unit", "price_subtotal", "name"]
+                );
+                this.state.expandedOrderLines = lines;
+            } else {
+                this.state.expandedOrderLines = [];
+            }
+            this.state.expandedOrderId = orderId;
+        } catch (error) {
+            console.error("Error loading order details:", error);
+            this.notification.add("Failed to load order details", { type: "danger" });
+        }
     }
 }
 
