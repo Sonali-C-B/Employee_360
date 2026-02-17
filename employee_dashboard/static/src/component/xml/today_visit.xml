@@ -4,7 +4,6 @@
     <t t-name="employee_dashboard.TodayVisit">
         <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden; height: 100%;">
             
-               
             <!-- Header Section -->
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="flex-shrink: 0;">
                 <h4 class="mb-0">
@@ -13,16 +12,13 @@
                 </h4>
                 
                 <div class="d-flex gap-2">
-                    <!-- Show Start Day button only if day NOT started AND attendance exists but is not checked out -->
                     <t t-if="!state.dayStarted">
                         <button class="btn btn-primary" t-on-click="() => this.openStartDayModal()">
                             <i class="fa fa-play me-1"></i> Start Day
                         </button>
                     </t>
                     
-                    <!-- Show End Day, End Beat, and Switch Beat buttons only if day IS started -->
                     <t t-if="state.dayStarted">
-                        <!-- End Day Button - Single Click -->
                         <button class="btn btn-primary" 
                                 t-on-click="() => this.openEndDayModal()"
                                 t-att-disabled="state.isProcessing || state.activeVisit || state.beatStarted">
@@ -45,80 +41,9 @@
                     </t>
                 </div>
             </div>
-           
-           <!-- Workflow Status Banner -->
-            <!-- <div t-if="state.dayStarted" class="alert alert-info mb-3" style="flex-shrink: 0;">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <strong>Day Status:</strong>
-                        <span class="badge bg-primary ms-2">
-                            <i class="fa fa-check"></i> Day Started
-                        </span>
-                        <t t-if="state.beatStarted">
-                            <span class="badge bg-primary ms-2">
-                                <i class="fa fa-map-marker"></i> Beat: <t t-esc="state.selectedBeat?.beat_number"/>
-                            </span>
-                        </t>
-                        <t t-if="state.activeVisit">
-                            <span class="badge bg-primary ms-2">
-                                <i class="fa fa-user"></i> Visiting: <t t-esc="state.activeVisit.partner_id[1]"/>
-                            </span>
-                            <span class="badge bg-primary ms-2">
-                                <i class="fa fa-clock-o"></i> <t t-esc="getVisitDuration()"/>
-                            </span>
-                        </t>
-                    </div>
-                </div>
-            </div> -->
-          
 
-            
-            
-            <!-- CUSTOMER SUMMARY CARD - SHOW WHEN VISIT IS ACTIVE -->
-            <div t-if="state.activeVisit &amp;&amp; state.customerSummary" class="mb-3" style="flex-shrink: 0;">
-                <!-- Big Action Buttons at Top - Card Tile Style -->
-                <div class="row g-3 mb-3">
-                    <div class="col-md-3 col-6">
-                        <div class="card border-0 shadow h-100" style="cursor: pointer; background: linear-gradient(135deg, #28a745 0%, #20c997 100%); transition: transform 0.2s;"
-                             t-on-click="() => this.openQuickOrder()">
-                            <div class="card-body text-center text-white p-3">
-                                <i class="fa fa-shopping-cart fa-3x mb-2"></i>
-                                <h5 class="mb-0 fw-bold">Quick Order</h5>
-                                <small>Create new order</small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-6">
-                        <div class="card border-0 shadow h-100" style="cursor: pointer; background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%); transition: transform 0.2s;"
-                             t-on-click="() => this.openVisitListView()">
-                            <div class="card-body text-center text-white p-3">
-                                <i class="fa fa-calendar-check-o fa-3x mb-2"></i>
-                                <h5 class="mb-0 fw-bold">Visit List</h5>
-                                <small>View visit history</small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-6">
-                        <div class="card border-0 shadow h-100" style="cursor: pointer; background: linear-gradient(135deg, #fd7e14 0%, #e83e8c 100%); transition: transform 0.2s;"
-                             t-on-click="() => this.openSalesOrderList()">
-                            <div class="card-body text-center text-white p-3">
-                                <i class="fa fa-file-text-o fa-3x mb-2"></i>
-                                <h5 class="mb-0 fw-bold">Sales Orders</h5>
-                                <small>View all orders</small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-6">
-                        <div class="card border-0 shadow h-100" style="cursor: pointer; background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); transition: transform 0.2s;"
-                             t-on-click="() => this.openEndVisitModal()">
-                            <div class="card-body text-center text-white p-3">
-                                <i class="fa fa-stop-circle fa-3x mb-2"></i>
-                                <h5 class="mb-0 fw-bold">End Visit</h5>
-                                <small>Complete visit</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <!-- ── DIV 1 : ACTION BUTTONS — first on top ── -->
+            <div t-if="state.activeVisit &amp;&amp; state.customerSummary" class="mb-2" style="flex-shrink: 0;">
                 <div class="card shadow-sm border-primary">
                     <div class="card-header bg-primary text-white">
                         <div class="d-flex justify-content-between align-items-center">
@@ -126,91 +51,96 @@
                                 <i class="fa fa-user me-2"></i>
                                 <strong><t t-esc="state.customerSummary.name"/></strong>
                             </div>
-                            <div>
-                                <button class="btn btn-sm btn-light" t-on-click="() => this.openQuickOrder()">
-                                   <i class="fa fa-shopping-cart me-1"></i> Quick Order
-                                </button>
-                                <button class="btn btn-sm btn-light ms-2" t-on-click="() => this.openVisitListView()">
-                                    <i class="fa fa-calendar-check-o me-1"></i> Visit List
-                                </button>
-                                <button class="btn btn-sm btn-light ms-2" t-on-click="() => this.openSalesOrderList()">
-                                    <i class="fa fa-file-text-o me-1"></i> Sales Orders
-                                </button>
-                                <button class="btn btn-sm btn-primary ms-2" t-on-click="() => this.openEndVisitModal()">
-                                    <i class="fa fa-stop me-1"></i> End Visit
-                                </button>
-                            </div>
                         </div>
                     </div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <!-- Outstanding -->
-                            <div class="col-md-3">
-                                <div class="card bg-light">
-                                    <div class="card-body text-center">
-                                        <i class="fa fa-money fa-2x text-primary mb-2"></i>
-                                        <h6 class="mb-1">Outstanding</h6>
-                                        <h4 class="mb-0 text-primary">
-                                            ₹<t t-esc="state.customerSummary.outstanding.toFixed(2)"/>
-                                        </h4>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Total Sales -->
-                            <div class="col-md-3">
-                                <div class="card bg-light">
-                                    <div class="card-body text-center">
-                                        <i class="fa fa-line-chart fa-2x text-primary mb-2"></i>
-                                        <h6 class="mb-1">Total Sales</h6>
-                                        <h4 class="mb-0 text-primary">
-                                            ₹<t t-esc="state.customerSummary.totalSales.toFixed(2)"/>
-                                        </h4>
-                                        <small class="text-muted">
-                                            <t t-esc="state.customerSummary.orderCount"/> Orders
-                                        </small>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Total Visits -->
-                            <div class="col-md-3">
-                                <div class="card bg-light">
-                                    <div class="card-body text-center">
-                                        <i class="fa fa-calendar-check-o fa-2x text-info mb-2"></i>
-                                        <h6 class="mb-1">Total Visits</h6>
-                                        <h4 class="mb-0 text-info">
-                                            <t t-esc="state.customerSummary.visitCount"/>
-                                        </h4>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Last Order Date -->
-                            <div class="col-md-3">
-                                <div class="card bg-light">
-                                    <div class="card-body text-center">
-                                        <i class="fa fa-clock-o fa-2x text-warning mb-2"></i>
-                                        <h6 class="mb-1">Last Order Date</h6>
-                                        <h5 class="mb-0 text-warning">
-                                            <t t-if="state.customerSummary.lastOrderDate">
-                                                <t t-esc="formatDateOnly(state.customerSummary.lastOrderDate)"/>
-                                            </t>
-                                            <t t-else="">
-                                                No orders yet
-                                            </t>
-                                        </h5>
-                                    </div>
-                                </div>
-                            </div>
+                    <div class="card-body py-3">
+                        <div class="d-flex justify-content-center gap-3 flex-wrap">
+                            <button class="btn btn-outline-primary btn-lg px-4" t-on-click="() => this.openQuickOrder()">
+                                <i class="fa fa-shopping-cart me-2"></i> Quick Order
+                            </button>
+                            <button class="btn btn-outline-primary btn-lg px-4" t-on-click="() => this.openVisitListView()">
+                                <i class="fa fa-calendar-check-o me-2"></i> Visit List
+                            </button>
+                            <button class="btn btn-outline-primary btn-lg px-4" t-on-click="() => this.openSalesOrderList()">
+                                <i class="fa fa-file-text-o me-2"></i> Sales Orders
+                            </button>
+                            <button class="btn btn-outline-primary btn-lg px-4" t-on-click="() => this.openEndVisitModal()">
+                                <i class="fa fa-stop me-2"></i>  End Visit
+                            </button>
                         </div>
                     </div>
                 </div>
             </div>
+            <!-- ── END DIV 1 : ACTION BUTTONS ── -->
 
-            
+            <!-- ── DIV 2 : STATS — below the buttons ── -->
+            <div t-if="state.activeVisit &amp;&amp; state.customerSummary" class="row g-3 mb-3" style="flex-shrink: 0;">
 
-           <!-- No Employee Selected -->
+                <!-- Outstanding -->
+                <div class="col-6 col-md-3">
+                    <div class="card bg-light h-100">
+                        <div class="card-body text-center py-2">
+                            <i class="fa fa-money fa-2x text-primary mb-1"></i>
+                            <h6 class="mb-1">Outstanding</h6>
+                            <h4 class="mb-0 text-primary">
+                                ₹<t t-esc="state.customerSummary.outstanding.toFixed(2)"/>
+                            </h4>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Sales -->
+                <div class="col-6 col-md-3">
+                    <div class="card bg-light h-100">
+                        <div class="card-body text-center py-2">
+                            <i class="fa fa-line-chart fa-2x text-primary mb-1"></i>
+                            <h6 class="mb-1">Total Sales</h6>
+                            <h4 class="mb-0 text-primary">
+                                ₹<t t-esc="state.customerSummary.totalSales.toFixed(2)"/>
+                            </h4>
+                            <small class="text-muted">
+                                <t t-esc="state.customerSummary.orderCount"/> Orders
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Visits -->
+                <div class="col-6 col-md-3">
+                    <div class="card bg-light h-100">
+                        <div class="card-body text-center py-2">
+                            <i class="fa fa-calendar-check-o fa-2x text-info mb-1"></i>
+                            <h6 class="mb-1">Total Visits</h6>
+                            <h4 class="mb-0 text-info">
+                                <t t-esc="state.customerSummary.visitCount"/>
+                            </h4>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Last Order Date -->
+                <div class="col-6 col-md-3">
+                    <div class="card bg-light h-100">
+                        <div class="card-body text-center py-2">
+                            <i class="fa fa-clock-o fa-2x text-warning mb-1"></i>
+                            <h6 class="mb-1">Last Order Date</h6>
+                            <h5 class="mb-0 text-warning">
+                                <t t-if="state.customerSummary.lastOrderDate">
+                                    <t t-esc="formatDateOnly(state.customerSummary.lastOrderDate)"/>
+                                </t>
+                                <t t-else="">No orders yet</t>
+                            </h5>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <!-- ── END DIV 2 : STATS ── -->
+            <!-- ================================================================
+                 END CUSTOMER SUMMARY SECTION
+            ================================================================ -->
+
+            <!-- No Employee Selected -->
             <div t-if="!getEmployeeId()" class="alert alert-warning">
                 <i class="fa fa-info-circle me-2"></i>
                 Please select an employee to view today's visits.
@@ -233,11 +163,9 @@
             <div t-else="" style="flex: 1; overflow-y: auto; overflow-x: hidden;">
                 <div class="row g-3">
                     <t t-foreach="state.beats" t-as="beat" t-key="beat.id">
-                        <!-- Only show beat if: no beat is started OR this is the selected beat -->
                         <t t-if="!state.beatStarted || state.selectedBeat?.id === beat.id">
                             <div class="col-md-12">
                                 <div class="card shadow-sm" t-att-class="state.selectedBeat?.id === beat.id ? 'border-primary border-3' : ''">
-                                    <!-- Beat Header -->
                                     <div class="card-header d-flex justify-content-between align-items-center" t-att-class="state.selectedBeat?.id === beat.id ? 'bg-primary text-white' : 'bg-light'">
                                         <div>
                                             <i class="fa fa-map-marker me-2"></i>
@@ -266,94 +194,72 @@
                                     </div>
 
                                     <div t-if="state.selectedBeat?.id === beat.id &amp;&amp; state.beatStarted" class="card-body p-0">
-                                        <!-- When visit is active (checked-in), show only progress bar -->
                                         <t t-if="state.activeVisit">
-                                            <div class="p-3">
-                                                <t t-set="completedCount" t-value="beat.beatLines.filter(l => l.visitStatus &amp;&amp; l.visitStatus.status === 'completed').length"/>
-                                                <t t-set="totalCount" t-value="beat.beatLines.length"/>
-                                                <t t-set="progressPct" t-value="totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0"/>
-                                                <div class="d-flex justify-content-between mb-2">
-                                                    <strong>
-                                                        <i class="fa fa-tasks me-1"></i>
-                                                        Visit Progress: <t t-esc="completedCount"/>/<t t-esc="totalCount"/> Customers
-                                                    </strong>
-                                                    <span class="badge bg-primary"><t t-esc="progressPct"/>%</span>
-                                                </div>
-                                                <div class="progress" style="height: 20px;">
-                                                    <div class="progress-bar bg-success progress-bar-striped progress-bar-animated"
-                                                         role="progressbar"
-                                                         t-att-style="'width: ' + progressPct + '%'"
-                                                         t-att-aria-valuenow="progressPct"
-                                                         aria-valuemin="0" aria-valuemax="100">
-                                                        <t t-esc="progressPct"/>%
-                                                    </div>
-                                                </div>
+                                        </t>
+                                        <t t-else="">
+                                            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                                                <table class="table table-hover mb-0">
+                                                    <thead class="table-light">
+                                                        <tr>
+                                                            <th style="width: 50px;">#</th>
+                                                            <th>Customer Name</th>
+                                                            <th>Phone</th>
+                                                            <th>Status</th>
+                                                            <th style="width: 150px;">Action</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <t t-foreach="beat.beatLines" t-as="line" t-key="line.id">
+                                                            <tr t-att-class="state.activeVisit &amp;&amp; state.currentBeatLine?.id === line.id ? 'table-warning' : ''">
+                                                                <td><t t-esc="line_index + 1"/></td>
+                                                                <td>
+                                                                    <i class="fa fa-user me-2"></i>
+                                                                    <strong><t t-esc="line.partner_id[1]"/></strong>
+                                                                </td>
+                                                                <td>
+                                                                    <i class="fa fa-phone me-1"></i>
+                                                                    <t t-esc="line.partner_phone || line.partner_mobile || '-'"/>
+                                                                </td>
+                                                                <td>
+                                                                    <t t-set="visitStatus" t-value="getCustomerVisitStatus(line)"/>
+                                                                    <span t-attf-class="badge {{visitStatus.badge}}">
+                                                                        <i t-attf-class="fa {{visitStatus.icon}}"></i>
+                                                                        <t t-esc="visitStatus.text"/>
+                                                                    </span>
+                                                                </td>
+                                                                <td>
+                                                                    <t t-if="state.activeVisit &amp;&amp; state.currentBeatLine?.id === line.id">
+                                                                        <span class="badge bg-primary w-100">
+                                                                            <i class="fa fa-clock-o me-1"></i> In Progress
+                                                                        </span>
+                                                                    </t>
+                                                                    <t t-elif="!state.activeVisit &amp;&amp; (!line.visitStatus || line.visitStatus.status !== 'completed')">
+                                                                        <button class="btn btn-sm btn-primary w-100" 
+                                                                                t-on-click="() => this.openStartVisitModal(line, line_index)">
+                                                                            <i class="fa fa-play me-1"></i> Start Visit
+                                                                        </button>
+                                                                    </t>
+                                                                    <t t-elif="line.visitStatus &amp;&amp; line.visitStatus.status === 'completed'">
+                                                                        <span class="badge bg-primary w-100">
+                                                                            <i class="fa fa-check me-1"></i> Completed
+                                                                        </span>
+                                                                    </t>
+                                                                </td>
+                                                            </tr>
+                                                        </t>
+                                                    </tbody>
+                                                </table>
                                             </div>
                                         </t>
-                                        <!-- When no visit is active, show full customer table -->
-                                        <t t-else="">
-                                        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
-                                            <table class="table table-hover mb-0">
-                                                <thead class="table-light">
-                                                    <tr>
-                                                        <th style="width: 50px;">#</th>
-                                                        <th>Customer Name</th>
-                                                        <th>Phone</th>
-                                                        <th>Status</th>
-                                                        <th style="width: 150px;">Action</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    <t t-foreach="beat.beatLines" t-as="line" t-key="line.id">
-                                                        <tr t-att-class="state.activeVisit &amp;&amp; state.currentBeatLine?.id === line.id ? 'table-warning' : ''">
-                                                            <td><t t-esc="line_index + 1"/></td>
-                                                            <td>
-                                                                <i class="fa fa-user me-2"></i>
-                                                                <strong><t t-esc="line.partner_id[1]"/></strong>
-                                                            </td>
-                                                            <td>
-                                                                <i class="fa fa-phone me-1"></i>
-                                                                <t t-esc="line.partner_phone || line.partner_mobile || '-'"/>
-                                                            </td>
-                                                            <td>
-                                                                <t t-set="visitStatus" t-value="getCustomerVisitStatus(line)"/>
-                                                                <span t-attf-class="badge {{visitStatus.badge}}">
-                                                                    <i t-attf-class="fa {{visitStatus.icon}}"></i>
-                                                                    <t t-esc="visitStatus.text"/>
-                                                                </span>
-                                                            </td>
-                                                            <td>
-                                                                <t t-if="state.activeVisit &amp;&amp; state.currentBeatLine?.id === line.id">
-                                                                    <span class="badge bg-primary w-100">
-                                                                        <i class="fa fa-clock-o me-1"></i> In Progress
-                                                                    </span>
-                                                                </t>
-                                                                <t t-elif="!state.activeVisit &amp;&amp; (!line.visitStatus || line.visitStatus.status !== 'completed')">
-                                                                    <button class="btn btn-sm btn-primary w-100" 
-                                                                            t-on-click="() => this.openStartVisitModal(line, line_index)">
-                                                                        <i class="fa fa-play me-1"></i> Start Visit
-                                                                    </button>
-                                                                </t>
-                                                                <t t-elif="line.visitStatus &amp;&amp; line.visitStatus.status === 'completed'">
-                                                                    <span class="badge bg-primary w-100">
-                                                                        <i class="fa fa-check me-1"></i> Completed
-                                                                    </span>
-                                                                </t>
-                                                            </td>
-                                                        </tr>
-                                                    </t>
-                                                </tbody>
-                                            </table>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </t>
-                      
                     </t>
                 </div>
             </div>
         </div>
+
         <!-- ==================== Switch BEAT MODAL ==================== -->
         <t t-if="state.showSwitchBeatModal">
             <div class="modal-backdrop fade show"></div>
@@ -367,8 +273,6 @@
                             <button type="button" class="btn-close" t-on-click="() => this.closeSwitchBeatModal()"></button>
                         </div>
                         <div class="modal-body">
-                            
-                            <!-- Beat Selection -->
                             <div class="mb-3">
                                 <label class="form-label fw-bold">
                                     Select Beat to Switch To <span class="text-primary">*</span>
@@ -416,7 +320,6 @@
                                 </t>
                             </div>
 
-                            <!-- Reason for Switch (only show after beat is selected) -->
                             <div t-if="state.switchBeatForm.newBeat" class="mb-3">
                                 <label class="form-label fw-bold">
                                     Reason for Switch <span class="text-danger">*</span>
@@ -425,10 +328,7 @@
                                         rows="4" 
                                         t-model="state.switchBeatForm.reason"
                                         placeholder="Please provide a detailed reason for Switch the beat..."></textarea>
-                              
                             </div>
-
-                            
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-primary" t-on-click="() => this.closeSwitchBeatModal()">
@@ -445,6 +345,7 @@
                 </div>
             </div>
         </t>
+
         <!-- ==================== VISIT LIST MODAL ==================== -->
         <t t-if="state.showVisitListModal">
             <div class="modal-backdrop fade show"></div>
@@ -601,7 +502,7 @@
                                                             <t t-esc="getOrderStateText(order.state)"/>
                                                         </span>
                                                     </h6>
-                                                   <small class="text-muted">
+                                                    <small class="text-muted">
                                                         <i class="fa fa-calendar me-1"></i>
                                                         <t t-esc="formatDateTime(order.date_order)"/>
                                                     </small>
@@ -616,8 +517,6 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        
-                                        <!-- Order Lines -->
                                         <div class="card-body">
                                             <t t-if="order.lines &amp;&amp; order.lines.length > 0">
                                                 <table class="table table-sm table-bordered mb-0">
@@ -702,7 +601,6 @@
                             <h5 class="modal-title">
                                 <i class="fa fa-shopping-cart me-2"></i> Quick Order - <t t-esc="state.customerSummary?.name"/>
                             </h5>
-                            
                             <button type="button" class="btn-close btn-close-white" t-on-click="() => this.closeQuickOrder()"></button>
                         </div>
                         
@@ -748,7 +646,6 @@
                             
                             <!-- CREATE ORDER TAB -->
                             <div t-if="state.quickOrderTab === 'orders'" class="p-3">
-                                <!-- Product Search -->
                                 <div class="mb-3">
                                     <input type="text" 
                                            class="form-control form-control-lg" 
@@ -756,8 +653,6 @@
                                            t-model="state.productSearchText"
                                            t-on-input="(ev) => this.onProductSearchChange(ev)"/>
                                 </div>
-
-                                <!-- Product Table -->
                                 <div class="table-responsive" style="max-height: 50vh; overflow-y: auto;">
                                     <table class="table table-hover table-bordered">
                                         <thead class="table-light sticky-top" style="z-index: 1;">
@@ -782,26 +677,20 @@
                                             <t t-foreach="state.filteredProducts" t-as="product" t-key="product.id">
                                                 <tr t-att-class="state.selectedProducts[product.id] ? 'table-primary' : ''">
                                                     <td><t t-esc="product_index + 1"/></td>
-                                                    <td>
-                                                        <strong><t t-esc="product.name"/></strong>
-                                                    </td>
+                                                    <td><strong><t t-esc="product.name"/></strong></td>
                                                     <td>
                                                         <span class="badge bg-primary">
                                                             <t t-esc="product.default_code || 'N/A'"/>
                                                         </span>
                                                     </td>
-                                                    <td>
-                                                        <t t-esc="product.categ_id ? product.categ_id[1] : '-'"/>
-                                                    </td>
+                                                    <td><t t-esc="product.categ_id ? product.categ_id[1] : '-'"/></td>
                                                     <td class="text-end">
                                                         <strong><t t-esc="product.list_price.toFixed(2)"/></strong>
                                                     </td>
                                                     <td>
                                                         <input type="number" 
                                                                class="form-control" 
-                                                               min="0"
-                                                               step="1"
-                                                               placeholder="0"
+                                                               min="0" step="1" placeholder="0"
                                                                t-att-value="state.selectedProducts[product.id]?.quantity || 0"
                                                                t-on-input="(ev) => this.onQuantityChange(product.id, ev.target.value)"/>
                                                     </td>
@@ -811,9 +700,7 @@
                                                                 <t t-esc="state.selectedProducts[product.id].subtotal.toFixed(2)"/>
                                                             </strong>
                                                         </t>
-                                                        <t t-else="">
-                                                            <span class="text-muted">0.00</span>
-                                                        </t>
+                                                        <t t-else=""><span class="text-muted">0.00</span></t>
                                                     </td>
                                                 </tr>
                                             </t>
@@ -824,17 +711,11 @@
 
                             <!-- SALES HISTORY TAB -->
                             <div t-elif="state.quickOrderTab === 'sales'" class="p-3">
-                                <h5 class="mb-3">
-                                    <i class="fa fa-shopping-cart me-2"></i>
-                                    Sales Order History
-                                </h5>
-                                
+                                <h5 class="mb-3"><i class="fa fa-shopping-cart me-2"></i>Sales Order History</h5>
                                 <t t-if="state.customerOrders &amp;&amp; state.customerOrders.length > 0">
                                     <t t-foreach="state.customerOrders" t-as="order" t-key="order.id">
                                         <div class="card mb-3 shadow-sm">
-                                            <div class="card-header bg-light" 
-                                                 style="cursor: pointer;"
-                                                 t-on-click="() => this.viewOrderDetails(order.id)">
+                                            <div class="card-header bg-light" style="cursor: pointer;" t-on-click="() => this.viewOrderDetails(order.id)">
                                                 <div class="row align-items-center">
                                                     <div class="col-md-8">
                                                         <h6 class="mb-0">
@@ -846,17 +727,11 @@
                                                         </h6>
                                                     </div>
                                                     <div class="col-md-4 text-end">
-                                                        <h5 class="mb-0 text-primary">
-                                                            ₹<t t-esc="order.amount_total.toFixed(2)"/>
-                                                        </h5>
-                                                        <small class="text-muted">
-                                                            <i class="fa fa-hand-pointer-o me-1"></i> Click to view
-                                                        </small>
+                                                        <h5 class="mb-0 text-primary">₹<t t-esc="order.amount_total.toFixed(2)"/></h5>
+                                                        <small class="text-muted"><i class="fa fa-hand-pointer-o me-1"></i> Click to view</small>
                                                     </div>
                                                 </div>
                                             </div>
-                                            
-                                            <!-- Order Lines -->
                                             <div class="card-body">
                                                 <t t-if="order.lines &amp;&amp; order.lines.length > 0">
                                                     <table class="table table-sm table-bordered mb-0">
@@ -871,30 +746,16 @@
                                                         <tbody>
                                                             <t t-foreach="order.lines" t-as="line" t-key="line.id">
                                                                 <tr>
-                                                                    <td>
-                                                                        <strong><t t-esc="line.product_id ? line.product_id[1] : line.name"/></strong>
-                                                                    </td>
-                                                                    <td class="text-center">
-                                                                        <span class="badge bg-info">
-                                                                            <t t-esc="line.product_uom_qty"/>
-                                                                        </span>
-                                                                    </td>
-                                                                    <td class="text-end">
-                                                                        ₹<t t-esc="line.price_unit.toFixed(2)"/>
-                                                                    </td>
-                                                                    <td class="text-end">
-                                                                        <strong>₹<t t-esc="line.price_subtotal.toFixed(2)"/></strong>
-                                                                    </td>
+                                                                    <td><strong><t t-esc="line.product_id ? line.product_id[1] : line.name"/></strong></td>
+                                                                    <td class="text-center"><span class="badge bg-info"><t t-esc="line.product_uom_qty"/></span></td>
+                                                                    <td class="text-end">₹<t t-esc="line.price_unit.toFixed(2)"/></td>
+                                                                    <td class="text-end"><strong>₹<t t-esc="line.price_subtotal.toFixed(2)"/></strong></td>
                                                                 </tr>
                                                             </t>
                                                         </tbody>
                                                     </table>
                                                 </t>
-                                                <t t-else="">
-                                                    <div class="text-muted text-center py-2">
-                                                        <i class="fa fa-inbox"></i> No items in this order
-                                                    </div>
-                                                </t>
+                                                <t t-else=""><div class="text-muted text-center py-2"><i class="fa fa-inbox"></i> No items</div></t>
                                             </div>
                                         </div>
                                     </t>
@@ -910,11 +771,7 @@
 
                             <!-- VISIT HISTORY TAB -->
                             <div t-elif="state.quickOrderTab === 'visits'" class="p-3">
-                                <h5 class="mb-3">
-                                    <i class="fa fa-calendar-check-o me-2"></i>
-                                    Visit History
-                                </h5>
-                                
+                                <h5 class="mb-3"><i class="fa fa-calendar-check-o me-2"></i>Visit History</h5>
                                 <t t-if="state.customerVisits &amp;&amp; state.customerVisits.length > 0">
                                     <div class="table-responsive">
                                         <table class="table table-hover table-bordered">
@@ -935,31 +792,18 @@
                                                 <t t-foreach="state.customerVisits" t-as="visit" t-key="visit.id">
                                                     <tr>
                                                         <td><t t-esc="visit_index + 1"/></td>
+                                                        <td><i class="fa fa-calendar me-1"></i><strong><t t-esc="visit.actual_start_time.split(' ')[0]"/></strong></td>
+                                                        <td><i class="fa fa-clock-o me-1"></i><t t-esc="visit.actual_start_time.split(' ')[1]"/></td>
                                                         <td>
-                                                            <i class="fa fa-calendar me-1"></i>
-                                                            <strong><t t-esc="visit.actual_start_time.split(' ')[0]"/></strong>
-                                                        </td>
-                                                        <td>
-                                                            <i class="fa fa-clock-o me-1"></i>
-                                                            <t t-esc="visit.actual_start_time.split(' ')[1]"/>
-                                                        </td>
-                                                        <td>
-                                                            <t t-if="visit.actual_end_time">
-                                                                <i class="fa fa-clock-o me-1"></i>
-                                                                <t t-esc="visit.actual_end_time.split(' ')[1]"/>
-                                                            </t>
-                                                            <t t-else="">
-                                                                <span class="badge bg-primary">In Progress</span>
-                                                            </t>
+                                                            <t t-if="visit.actual_end_time"><i class="fa fa-clock-o me-1"></i><t t-esc="visit.actual_end_time.split(' ')[1]"/></t>
+                                                            <t t-else=""><span class="badge bg-primary">In Progress</span></t>
                                                         </td>
                                                         <td>
                                                             <t t-if="visit.actual_end_time">
                                                                 <t t-set="startTime" t-value="new Date(visit.actual_start_time)"/>
                                                                 <t t-set="endTime" t-value="new Date(visit.actual_end_time)"/>
                                                                 <t t-set="duration" t-value="Math.floor((endTime - startTime) / 1000 / 60)"/>
-                                                                <span class="badge bg-info">
-                                                                    <t t-esc="duration"/> min
-                                                                </span>
+                                                                <span class="badge bg-info"><t t-esc="duration"/> min</span>
                                                             </t>
                                                             <t t-else="">-</t>
                                                         </td>
@@ -970,38 +814,19 @@
                                                         </td>
                                                         <td class="text-center">
                                                             <t t-if="visit.order_count &amp;&amp; visit.order_count > 0">
-                                                                <span class="badge bg-primary">
-                                                                    <i class="fa fa-shopping-cart me-1"></i>
-                                                                    <t t-esc="visit.order_count"/>
-                                                                </span>
+                                                                <span class="badge bg-primary"><i class="fa fa-shopping-cart me-1"></i><t t-esc="visit.order_count"/></span>
                                                             </t>
-                                                            <t t-else="">
-                                                                <span class="text-muted">0</span>
-                                                            </t>
+                                                            <t t-else=""><span class="text-muted">0</span></t>
                                                         </td>
                                                         <td>
-                                                            <t t-if="visit.is_productive">
-                                                                <span class="badge bg-primary">
-                                                                    <i class="fa fa-check"></i> Yes
-                                                                </span>
-                                                            </t>
-                                                            <t t-else="">
-                                                                <span class="badge bg-primary">
-                                                                    <i class="fa fa-times"></i> No
-                                                                </span>
-                                                            </t>
+                                                            <t t-if="visit.is_productive"><span class="badge bg-primary"><i class="fa fa-check"></i> Yes</span></t>
+                                                            <t t-else=""><span class="badge bg-primary"><i class="fa fa-times"></i> No</span></t>
                                                         </td>
                                                         <td>
                                                             <t t-if="visit.visit_comments">
-                                                                <span class="badge bg-info" 
-                                                                      t-att-title="visit.visit_comments"
-                                                                      style="cursor: help;">
-                                                                    <i class="fa fa-comment"></i> View
-                                                                </span>
+                                                                <span class="badge bg-info" t-att-title="visit.visit_comments" style="cursor: help;"><i class="fa fa-comment"></i> View</span>
                                                             </t>
-                                                            <t t-else="">
-                                                                <span class="text-muted">-</span>
-                                                            </t>
+                                                            <t t-else=""><span class="text-muted">-</span></t>
                                                         </td>
                                                     </tr>
                                                 </t>
@@ -1020,29 +845,17 @@
 
                             <!-- LAST ORDER TAB -->
                             <div t-elif="state.quickOrderTab === 'lastorder'" class="p-3">
-                                <h5 class="mb-3">
-                                    <i class="fa fa-clock-o me-2"></i>
-                                    Last Order Details
-                                </h5>
-                                
+                                <h5 class="mb-3"><i class="fa fa-clock-o me-2"></i>Last Order Details</h5>
                                 <t t-if="state.lastOrderDetails">
                                     <div class="card shadow-sm">
                                         <div class="card-header bg-primary text-white">
                                             <div class="row align-items-center">
                                                 <div class="col-md-8">
-                                                    <h5 class="mb-0">
-                                                        <i class="fa fa-file-text-o me-2"></i>
-                                                        <t t-esc="state.lastOrderDetails.name"/>
-                                                    </h5>
-                                                    <small>
-                                                        <i class="fa fa-calendar me-1"></i>
-                                                        Order Date: <t t-esc="state.lastOrderDetails.date_order"/>
-                                                    </small>
+                                                    <h5 class="mb-0"><i class="fa fa-file-text-o me-2"></i><t t-esc="state.lastOrderDetails.name"/></h5>
+                                                    <small><i class="fa fa-calendar me-1"></i>Order Date: <t t-esc="state.lastOrderDetails.date_order"/></small>
                                                 </div>
                                                 <div class="col-md-4 text-end">
-                                                    <h4 class="mb-0">
-                                                        ₹<t t-esc="state.lastOrderDetails.amount_total.toFixed(2)"/>
-                                                    </h4>
+                                                    <h4 class="mb-0">₹<t t-esc="state.lastOrderDetails.amount_total.toFixed(2)"/></h4>
                                                     <span t-attf-class="badge bg-{{state.lastOrderDetails.state === 'sale' || state.lastOrderDetails.state === 'done' ? 'primary' : 'warning'}}">
                                                         <t t-esc="state.lastOrderDetails.state"/>
                                                     </span>
@@ -1050,10 +863,7 @@
                                             </div>
                                         </div>
                                         <div class="card-body">
-                                            <h6 class="mb-3">
-                                                <i class="fa fa-list me-2"></i>
-                                                Order Items
-                                            </h6>
+                                            <h6 class="mb-3"><i class="fa fa-list me-2"></i>Order Items</h6>
                                             <t t-if="state.lastOrderDetails.lines &amp;&amp; state.lastOrderDetails.lines.length > 0">
                                                 <div class="table-responsive">
                                                     <table class="table table-hover table-bordered">
@@ -1070,51 +880,30 @@
                                                             <t t-foreach="state.lastOrderDetails.lines" t-as="line" t-key="line.id">
                                                                 <tr>
                                                                     <td><t t-esc="line_index + 1"/></td>
-                                                                    <td>
-                                                                        <strong><t t-esc="line.product_id ? line.product_id[1] : line.name"/></strong>
-                                                                    </td>
-                                                                    <td class="text-center">
-                                                                        <span class="badge bg-primary">
-                                                                            <t t-esc="line.product_uom_qty"/>
-                                                                        </span>
-                                                                    </td>
-                                                                    <td class="text-end">
-                                                                        ₹<t t-esc="line.price_unit.toFixed(2)"/>
-                                                                    </td>
-                                                                    <td class="text-end">
-                                                                        <strong class="text-primary">
-                                                                            ₹<t t-esc="line.price_subtotal.toFixed(2)"/>
-                                                                        </strong>
-                                                                    </td>
+                                                                    <td><strong><t t-esc="line.product_id ? line.product_id[1] : line.name"/></strong></td>
+                                                                    <td class="text-center"><span class="badge bg-primary"><t t-esc="line.product_uom_qty"/></span></td>
+                                                                    <td class="text-end">₹<t t-esc="line.price_unit.toFixed(2)"/></td>
+                                                                    <td class="text-end"><strong class="text-primary">₹<t t-esc="line.price_subtotal.toFixed(2)"/></strong></td>
                                                                 </tr>
                                                             </t>
                                                         </tbody>
                                                         <tfoot class="table-light">
                                                             <tr>
-                                                                <td colspan="4" class="text-end">
-                                                                    <strong>Total Amount:</strong>
-                                                                </td>
-                                                                <td class="text-end">
-                                                                    <h5 class="mb-0 text-primary">
-                                                                        ₹<t t-esc="state.lastOrderDetails.amount_total.toFixed(2)"/>
-                                                                    </h5>
-                                                                </td>
+                                                                <td colspan="4" class="text-end"><strong>Total Amount:</strong></td>
+                                                                <td class="text-end"><h5 class="mb-0 text-primary">₹<t t-esc="state.lastOrderDetails.amount_total.toFixed(2)"/></h5></td>
                                                             </tr>
                                                         </tfoot>
                                                     </table>
                                                 </div>
-                                                
                                                 <div class="text-end mt-3">
-                                                    <button class="btn btn-primary"
-                                                            t-on-click="() => this.viewOrderDetails(state.lastOrderDetails.id)">
+                                                    <button class="btn btn-primary" t-on-click="() => this.viewOrderDetails(state.lastOrderDetails.id)">
                                                         <i class="fa fa-eye me-1"></i> View Full Order
                                                     </button>
                                                 </div>
                                             </t>
                                             <t t-else="">
                                                 <div class="text-muted text-center py-3">
-                                                    <i class="fa fa-inbox fa-2x mb-2 d-block"></i>
-                                                    No items in this order
+                                                    <i class="fa fa-inbox fa-2x mb-2 d-block"></i>No items in this order
                                                 </div>
                                             </t>
                                         </div>
@@ -1131,34 +920,21 @@
 
                         </div>
 
-                        <!-- ORDER SUMMARY FOOTER (Only show in Create Order tab) -->
+                        <!-- ORDER SUMMARY FOOTER -->
                         <div t-if="state.quickOrderTab === 'orders'" class="modal-footer bg-light">
                             <div class="w-100">
                                 <div class="row">
                                     <div class="col-md-8">
                                         <h5 class="mb-2">Order Summary</h5>
                                         <div class="d-flex gap-4">
-                                            <div>
-                                                <small class="text-muted">Items:</small>
-                                                <strong class="ms-1"><t t-esc="getOrderSummary().itemCount"/></strong>
-                                            </div>
-                                            <div>
-                                                <small class="text-muted">Subtotal:</small>
-                                                <strong class="ms-1">₹<t t-esc="getOrderSummary().subtotal.toFixed(2)"/></strong>
-                                            </div>
-                                            <div>
-                                                <small class="text-muted">GST (18%):</small>
-                                                <strong class="ms-1">₹<t t-esc="getOrderSummary().tax.toFixed(2)"/></strong>
-                                            </div>
+                                            <div><small class="text-muted">Items:</small><strong class="ms-1"><t t-esc="getOrderSummary().itemCount"/></strong></div>
+                                            <div><small class="text-muted">Subtotal:</small><strong class="ms-1">₹<t t-esc="getOrderSummary().subtotal.toFixed(2)"/></strong></div>
+                                            <div><small class="text-muted">GST (18%):</small><strong class="ms-1">₹<t t-esc="getOrderSummary().tax.toFixed(2)"/></strong></div>
                                         </div>
                                     </div>
                                     <div class="col-md-4 text-end">
-                                        <h4 class="text-primary mb-2">
-                                            Total: ₹<t t-esc="getOrderSummary().total.toFixed(2)"/>
-                                        </h4>
-                                        <button type="button" class="btn btn-primary me-2" t-on-click="() => this.closeQuickOrder()">
-                                            Cancel
-                                        </button>
+                                        <h4 class="text-primary mb-2">Total: ₹<t t-esc="getOrderSummary().total.toFixed(2)"/></h4>
+                                        <button type="button" class="btn btn-primary me-2" t-on-click="() => this.closeQuickOrder()">Cancel</button>
                                         <button type="button" class="btn btn-primary" t-on-click="() => this.saveQuickOrder()">
                                             <i class="fa fa-check me-1"></i> Save Order
                                         </button>
@@ -1167,14 +943,13 @@
                             </div>
                         </div>
                         <div t-else="" class="modal-footer bg-light">
-                            <button type="button" class="btn btn-primary" t-on-click="() => this.closeQuickOrder()">
-                                Close
-                            </button>
+                            <button type="button" class="btn btn-primary" t-on-click="() => this.closeQuickOrder()">Close</button>
                         </div>
                     </div>
                 </div>
             </div>
         </t>
+
         <!-- ==================== START DAY MODAL ==================== -->
         <t t-if="state.showStartDayModal">
             <div class="modal-backdrop fade show"></div>
@@ -1182,13 +957,10 @@
                 <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
                         <div class="modal-header bg-primary text-white">
-                            <h5 class="modal-title">
-                                <i class="fa fa-play me-2"></i> Start Day
-                            </h5>
+                            <h5 class="modal-title"><i class="fa fa-play me-2"></i> Start Day</h5>
                             <button type="button" class="btn-close btn-close-white" t-on-click="() => this.closeStartDayModal()"></button>
                         </div>
                         <div class="modal-body">
-                            <!-- Work Details Form -->
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Today's Work Plan <span class="text-danger">*</span></label>
                                 <select class="form-select" t-model="state.startDayForm.todayWorkPlan">
@@ -1197,7 +969,6 @@
                                     <option value="Training">Training</option>
                                 </select>
                             </div>
-
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Travel Type <span class="text-danger">*</span></label>
                                 <select class="form-select" t-model="state.startDayForm.travelType">
@@ -1206,7 +977,6 @@
                                     <option value="Up country">Up country</option>
                                 </select>
                             </div>
-
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Vehicle Used <span class="text-danger">*</span></label>
                                 <select class="form-select" t-model="state.startDayForm.vehicleUsed">
@@ -1215,53 +985,34 @@
                                     <option value="Office">Office</option>
                                 </select>
                             </div>
-
                             <hr class="my-4"/>
-
-                            <!-- Location Capture Status -->
                             <div t-if="state.isCapturingLocation" class="alert alert-info text-center">
                                 <i class="fa fa-spinner fa-spin fa-2x mb-2"></i>
                                 <h5>Capturing Your Location...</h5>
                                 <p class="mb-0">Please wait while we get your current location</p>
                             </div>
-
-                            <!-- Location Display (when captured) -->
                             <div t-if="state.startDayForm.locationData &amp;&amp; !state.isCapturingLocation" class="card border-primary mb-3">
-                                
                                 <div class="card-body">
-                                   
-
-                                    <!-- Full Address -->
                                     <div class="mb-3">
-                                        <label class="form-label fw-bold">
-                                            <i class="fa fa-map-marker me-1"></i> Address:
-                                        </label>
+                                        <label class="form-label fw-bold"><i class="fa fa-map-marker me-1"></i> Address:</label>
                                         <p class="form-control-plaintext border rounded p-2 bg-light">
                                             <t t-esc="state.startDayForm.locationData.full_address || 'Address not available'"/>
                                         </p>
                                     </div>
-
-                                    <!-- Coordinates -->
                                     <div class="row mb-3">
                                         <div class="col-6">
-                                            <label class="form-label fw-bold">
-                                                <i class="fa fa-globe me-1"></i> Latitude:
-                                            </label>
+                                            <label class="form-label fw-bold"><i class="fa fa-globe me-1"></i> Latitude:</label>
                                             <p class="form-control-plaintext border rounded p-2 bg-light">
                                                 <t t-esc="state.startDayForm.locationData.latitude.toFixed(6)"/>
                                             </p>
                                         </div>
                                         <div class="col-6">
-                                            <label class="form-label fw-bold">
-                                                <i class="fa fa-globe me-1"></i> Longitude:
-                                            </label>
+                                            <label class="form-label fw-bold"><i class="fa fa-globe me-1"></i> Longitude:</label>
                                             <p class="form-control-plaintext border rounded p-2 bg-light">
                                                 <t t-esc="state.startDayForm.locationData.longitude.toFixed(6)"/>
                                             </p>
                                         </div>
                                     </div>
-
-                                    <!-- Location Details Grid -->
                                     <div class="row g-2">
                                         <div class="col-6" t-if="state.startDayForm.locationData.city">
                                             <small class="text-muted">City:</small>
@@ -1280,37 +1031,25 @@
                                             <div class="fw-bold"><t t-esc="state.startDayForm.locationData.postcode"/></div>
                                         </div>
                                     </div>
-
-                                    <!-- Recapture Button (optional - only shown if location already captured) -->
                                     <div class="mt-3">
-                                        <button type="button" 
-                                                class="btn btn-outline-primary btn-sm w-100" 
-                                                t-on-click="() => this.captureStartDayLocation()">
+                                        <button type="button" class="btn btn-outline-primary btn-sm w-100" t-on-click="() => this.captureStartDayLocation()">
                                             <i class="fa fa-refresh me-1"></i> Recapture Location
                                         </button>
                                     </div>
                                 </div>
                             </div>
-
-                            <!-- Error State (if location capture fails) -->
                             <div t-if="!state.startDayForm.locationData &amp;&amp; !state.isCapturingLocation" class="alert alert-danger">
                                 <i class="fa fa-exclamation-triangle me-2"></i>
                                 <strong>Location capture failed.</strong>
                                 <p class="mb-2">Please ensure location services are enabled.</p>
-                                <button type="button" 
-                                        class="btn btn-primary btn-sm" 
-                                        t-on-click="() => this.captureStartDayLocation()">
+                                <button type="button" class="btn btn-primary btn-sm" t-on-click="() => this.captureStartDayLocation()">
                                     <i class="fa fa-refresh me-1"></i> Try Again
                                 </button>
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-primary" t-on-click="() => this.closeStartDayModal()">
-                                Cancel
-                            </button>
-                            <button type="button" 
-                                    class="btn btn-primary" 
-                                    t-on-click="() => this.saveStartDay()"
+                            <button type="button" class="btn btn-primary" t-on-click="() => this.closeStartDayModal()">Cancel</button>
+                            <button type="button" class="btn btn-primary" t-on-click="() => this.saveStartDay()"
                                     t-att-disabled="!state.startDayForm.locationData || state.isProcessing || state.isCapturingLocation">
                                 <i class="fa fa-check me-1"></i> Start Day
                             </button>
@@ -1319,7 +1058,7 @@
                 </div>
             </div>
         </t>
-       
+
         <!-- ==================== START BEAT MODAL ==================== -->
         <t t-if="state.showStartBeatModal">
             <div class="modal-backdrop fade show"></div>
@@ -1327,9 +1066,7 @@
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header bg-primary text-white">
-                            <h5 class="modal-title">
-                                <i class="fa fa-map-marker me-2"></i> Start Beat
-                            </h5>
+                            <h5 class="modal-title"><i class="fa fa-map-marker me-2"></i> Start Beat</h5>
                             <button type="button" class="btn-close btn-close-white" t-on-click="() => this.closeStartBeatModal()"></button>
                         </div>
                         <div class="modal-body">
@@ -1357,9 +1094,7 @@
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header bg-primary text-white">
-                            <h5 class="modal-title">
-                                <i class="fa fa-user me-2"></i> Start Visit
-                            </h5>
+                            <h5 class="modal-title"><i class="fa fa-user me-2"></i> Start Visit</h5>
                             <button type="button" class="btn-close btn-close-white" t-on-click="() => this.closeStartVisitModal()"></button>
                         </div>
                         <div class="modal-body">
@@ -1389,17 +1124,13 @@
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header bg-primary text-white">
-                            <h5 class="modal-title">
-                                <i class="fa fa-stop me-2"></i> End Visit
-                            </h5>
+                            <h5 class="modal-title"><i class="fa fa-stop me-2"></i> End Visit</h5>
                             <button type="button" class="btn-close btn-close-white" t-on-click="() => this.closeEndVisitModal()"></button>
                         </div>
                         <div class="modal-body">
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Visit Comments</label>
-                                <textarea class="form-control" 
-                                          rows="3" 
-                                          t-model="state.endVisitForm.comments"
+                                <textarea class="form-control" rows="3" t-model="state.endVisitForm.comments"
                                           placeholder="Add any additional notes about this visit..."></textarea>
                             </div>
                         </div>
@@ -1421,9 +1152,7 @@
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header bg-primary text-dark">
-                            <h5 class="modal-title">
-                                <i class="fa fa-stop-circle me-2"></i> End Beat
-                            </h5>
+                            <h5 class="modal-title"><i class="fa fa-stop-circle me-2"></i> End Beat</h5>
                             <button type="button" class="btn-close" t-on-click="() => this.closeEndBeatModal()"></button>
                         </div>
                         <div class="modal-body">
@@ -1440,6 +1169,5 @@
             </div>
         </t>
 
-       
     </t>
 </templates>
