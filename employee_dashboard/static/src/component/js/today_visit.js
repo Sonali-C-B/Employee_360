@@ -14,6 +14,7 @@ export class TodayVisit extends Component {
         this.state = useState({
             loading: true,
             beats: [],
+            allBeatsToday: [],  // Unfiltered beats for swap
             selectedBeat: null,
             showStartDayModal: false,
             showStartBeatModal: false,
@@ -21,7 +22,7 @@ export class TodayVisit extends Component {
             showEndVisitModal: false,
             showEndBeatModal: false,
             showEndDayModal: false,
-            showSwitchBeatModal: false, 
+            showSwitchBeatModal: false,
             showVisitCommentsModal: false,
             activeVisit: null,
             dayStarted: false,
@@ -31,15 +32,15 @@ export class TodayVisit extends Component {
             currentAttendanceId: null,
             isProcessing: false,
             isCapturingLocation: false,
-            
+
             // Visit List Modal
             showVisitListModal: false,
             visitListData: [],
-            
+
             // Sales Order List Modal
             showSalesOrderListModal: false,
             salesOrderListData: [],
-            
+
             // Customer Summary & Quick Order
             showQuickOrder: false,
             customerSummary: null,
@@ -174,11 +175,14 @@ export class TodayVisit extends Component {
                             ["actual_start_time", ">=", today],
                             ["actual_start_time", "<=", today + " 23:59:59"]
                         ],
-                        ["id", "status", "actual_start_time", "actual_end_time", "visit_comments", "order_count", "total_order_amount"]
+                        ["id", "status", "actual_start_time", "actual_end_time", "visit_comments"]
                     );
                     line.visitStatus = visits.length > 0 ? visits[0] : null;
                 }
             }
+
+            // Store ALL beats (unfiltered) for swap beat feature
+            this.state.allBeatsToday = beats;
 
             // Only show beats that are NOT fully completed
             this.state.beats = beats.filter(beat => {
@@ -186,12 +190,12 @@ export class TodayVisit extends Component {
                 if (!beat.beatLines || beat.beatLines.length === 0) {
                     return true;
                 }
-                
+
                 // Check if all customers have been visited
-                const allVisited = beat.beatLines.every(line => 
+                const allVisited = beat.beatLines.every(line =>
                     line.visitStatus && line.visitStatus.status === 'completed'
                 );
-                
+
                 // Only show if NOT all visited (i.e., at least one pending)
                 return !allVisited;
             });
@@ -670,10 +674,24 @@ export class TodayVisit extends Component {
             const visits = await this.orm.searchRead(
                 "visit.model",
                 [["partner_id", "=", this.state.activeVisit.partner_id[0]]],
-                ["id", "name", "actual_start_time", "actual_end_time", "status", "order_count", "visit_comments", "is_productive", "beat_id"],
+                ["id", "name", "actual_start_time", "actual_end_time", "status", "visit_comments", "is_productive", "beat_id"],
                 { order: "actual_start_time desc" }
             );
-            
+
+            // Compute order count for each visit from sale.order
+            for (const visit of visits) {
+                try {
+                    const orders = await this.orm.searchRead(
+                        "sale.order",
+                        [["visit_id", "=", visit.id]],
+                        ["id"]
+                    );
+                    visit.order_count = orders.length;
+                } catch (e) {
+                    visit.order_count = 0;
+                }
+            }
+
             this.state.visitListData = visits;
             this.state.showVisitListModal = true;
         } catch (error) {
@@ -864,7 +882,7 @@ export class TodayVisit extends Component {
             const products = await this.orm.searchRead(
                 "product.product",
                 [["sale_ok", "=", true]],
-                ["id", "name", "list_price", "default_code", "categ_id", "taxes_id"]
+                ["id", "name", "list_price", "default_code", "categ_id", "taxes_id", "uom_id"]
             );
 
             this.state.allProducts = products;
@@ -931,6 +949,7 @@ export class TodayVisit extends Component {
                 name: product.name,
                 quantity: qty,
                 price: product.list_price,
+                uom_id: product.uom_id ? product.uom_id[0] : false,
                 subtotal: price,
                 tax: taxAmount,
                 total: price + taxAmount
@@ -958,31 +977,53 @@ export class TodayVisit extends Component {
         }
 
         try {
+            const employeeId = this.getEmployeeId();
+
+            // Get the employee's user_id for the sale order
+            let userId = false;
+            try {
+                const [emp] = await this.orm.searchRead(
+                    "hr.employee",
+                    [["id", "=", employeeId]],
+                    ["user_id"]
+                );
+                if (emp && emp.user_id) {
+                    userId = emp.user_id[0];
+                }
+            } catch (e) {
+                console.warn("Could not fetch employee user_id:", e);
+            }
+
             const orderData = {
                 partner_id: this.state.activeVisit.partner_id[0],
                 visit_id: this.state.activeVisit.id,
             };
+            if (userId) {
+                orderData.user_id = userId;
+            }
 
             const orderIds = await this.orm.create("sale.order", [orderData]);
             const orderId = orderIds[0];
 
-            const orderLines = Object.values(this.state.selectedProducts).map((product, index) => ({
-                order_id: orderId,
-                product_id: product.id,
-                name: product.name,
-                product_uom_qty: product.quantity,
-                price_unit: product.price,
-                sequence: (index + 1) * 10,
-            }));
-
-            await this.orm.create("sale.order.line", orderLines);
+            // Create order lines one by one using onchange to let Odoo set defaults
+            for (const product of Object.values(this.state.selectedProducts)) {
+                const lineVals = {
+                    order_id: orderId,
+                    product_id: product.id,
+                    product_uom_qty: product.quantity,
+                    price_unit: product.price,
+                };
+                if (product.uom_id) {
+                    lineVals.product_uom = product.uom_id;
+                }
+                await this.orm.create("sale.order.line", [lineVals]);
+            }
 
             if (this.state.activeVisit && this.state.activeVisit.id) {
                 await this.orm.write("visit.model", [this.state.activeVisit.id], {
                     is_productive: true,
-                    order_count: (this.state.activeVisit.order_count || 0) + 1,
                 });
-                
+
                 this.state.activeVisit.order_count = (this.state.activeVisit.order_count || 0) + 1;
                 this.state.activeVisit.is_productive = true;
             }
@@ -992,23 +1033,25 @@ export class TodayVisit extends Component {
             });
 
             await this.loadLastOrderDetails();
-            
+
             this.closeQuickOrder();
             await this.loadTodayBeats();
-            
+
             if (this.state.activeVisit) {
                 await this.loadCustomerSummary(this.state.activeVisit.partner_id[0]);
-                await this.loadCustomerOrders(); // Also refresh order list
+                await this.loadCustomerOrders();
             }
-            
+
         } catch (error) {
             console.error("Error creating order:", error);
-            
+
             let errorMsg = "Failed to create order";
-            if (error.message) {
+            if (error.data && error.data.message) {
+                errorMsg += ": " + error.data.message;
+            } else if (error.message) {
                 errorMsg += ": " + error.message;
             }
-            
+
             this.notification.add(errorMsg, { type: "danger" });
         }
     }
@@ -1050,15 +1093,29 @@ export class TodayVisit extends Component {
 
     async loadCustomerVisits() {
         if (!this.state.activeVisit) return;
-        
+
         try {
             const visits = await this.orm.searchRead(
                 "visit.model",
                 [["partner_id", "=", this.state.activeVisit.partner_id[0]]],
-                ["id", "actual_start_time", "actual_end_time", "status", "order_count", "visit_comments", "is_productive"],
+                ["id", "actual_start_time", "actual_end_time", "status", "visit_comments", "is_productive"],
                 { order: "actual_start_time desc", limit: 20 }
             );
-            
+
+            // Compute order count for each visit from sale.order
+            for (const visit of visits) {
+                try {
+                    const orders = await this.orm.searchRead(
+                        "sale.order",
+                        [["visit_id", "=", visit.id]],
+                        ["id"]
+                    );
+                    visit.order_count = orders.length;
+                } catch (e) {
+                    visit.order_count = 0;
+                }
+            }
+
             this.state.customerVisits = visits;
         } catch (error) {
             console.error("Error loading customer visits:", error);
@@ -1409,17 +1466,20 @@ export class TodayVisit extends Component {
     
 
     getAvailableBeatsForSwitch() {
+        // Use allBeatsToday (unfiltered) so we can see ALL beats, not just the display-filtered ones
+        const allBeats = this.state.allBeatsToday || this.state.beats;
         const today = new Date().toISOString().slice(0, 10);
 
-        return this.state.beats.filter(b => {
+        return allBeats.filter(b => {
             // Exclude the currently active beat
             if (b.id === this.state.selectedBeat?.id) return false;
 
             if (b.beat_date !== today) return false;
 
-            // Only show beats that have incomplete visits (not all completed)
+            // Only show beats that have at least one customer
             if (!b.beatLines || b.beatLines.length === 0) return false;
 
+            // Only show beats that have incomplete visits (not all completed)
             const hasIncompleteVisits = b.beatLines.some(line =>
                 !line.visitStatus || line.visitStatus.status !== 'completed'
             );

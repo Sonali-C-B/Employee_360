@@ -45,3 +45,23 @@
     box-sizing: border-box;
 }
 
+/* Action button card hover effects */
+.card[style*="cursor: pointer"]:hover {
+    transform: translateY(-4px) !important;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2) !important;
+}
+
+/* Modal scrollable body */
+.modal-body .table-responsive {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+/* Sticky table header inside scrollable */
+.table-responsive .sticky-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #fff;
+}
+
