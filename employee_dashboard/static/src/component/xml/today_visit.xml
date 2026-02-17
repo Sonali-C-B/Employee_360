@@ -76,6 +76,49 @@
             
             <!-- CUSTOMER SUMMARY CARD - SHOW WHEN VISIT IS ACTIVE -->
             <div t-if="state.activeVisit &amp;&amp; state.customerSummary" class="mb-3" style="flex-shrink: 0;">
+                <!-- Big Action Buttons at Top - Card Tile Style -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3 col-6">
+                        <div class="card border-0 shadow h-100" style="cursor: pointer; background: linear-gradient(135deg, #28a745 0%, #20c997 100%); transition: transform 0.2s;"
+                             t-on-click="() => this.openQuickOrder()">
+                            <div class="card-body text-center text-white p-3">
+                                <i class="fa fa-shopping-cart fa-3x mb-2"></i>
+                                <h5 class="mb-0 fw-bold">Quick Order</h5>
+                                <small>Create new order</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <div class="card border-0 shadow h-100" style="cursor: pointer; background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%); transition: transform 0.2s;"
+                             t-on-click="() => this.openVisitListView()">
+                            <div class="card-body text-center text-white p-3">
+                                <i class="fa fa-calendar-check-o fa-3x mb-2"></i>
+                                <h5 class="mb-0 fw-bold">Visit List</h5>
+                                <small>View visit history</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <div class="card border-0 shadow h-100" style="cursor: pointer; background: linear-gradient(135deg, #fd7e14 0%, #e83e8c 100%); transition: transform 0.2s;"
+                             t-on-click="() => this.openSalesOrderList()">
+                            <div class="card-body text-center text-white p-3">
+                                <i class="fa fa-file-text-o fa-3x mb-2"></i>
+                                <h5 class="mb-0 fw-bold">Sales Orders</h5>
+                                <small>View all orders</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <div class="card border-0 shadow h-100" style="cursor: pointer; background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); transition: transform 0.2s;"
+                             t-on-click="() => this.openEndVisitModal()">
+                            <div class="card-body text-center text-white p-3">
+                                <i class="fa fa-stop-circle fa-3x mb-2"></i>
+                                <h5 class="mb-0 fw-bold">End Visit</h5>
+                                <small>Complete visit</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <div class="card shadow-sm border-primary">
                     <div class="card-header bg-primary text-white">
                         <div class="d-flex justify-content-between align-items-center">
@@ -223,7 +266,33 @@
                                     </div>
 
                                     <div t-if="state.selectedBeat?.id === beat.id &amp;&amp; state.beatStarted" class="card-body p-0">
-                                        <div class="table-responsive">
+                                        <!-- When visit is active (checked-in), show only progress bar -->
+                                        <t t-if="state.activeVisit">
+                                            <div class="p-3">
+                                                <t t-set="completedCount" t-value="beat.beatLines.filter(l => l.visitStatus &amp;&amp; l.visitStatus.status === 'completed').length"/>
+                                                <t t-set="totalCount" t-value="beat.beatLines.length"/>
+                                                <t t-set="progressPct" t-value="totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0"/>
+                                                <div class="d-flex justify-content-between mb-2">
+                                                    <strong>
+                                                        <i class="fa fa-tasks me-1"></i>
+                                                        Visit Progress: <t t-esc="completedCount"/>/<t t-esc="totalCount"/> Customers
+                                                    </strong>
+                                                    <span class="badge bg-primary"><t t-esc="progressPct"/>%</span>
+                                                </div>
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar bg-success progress-bar-striped progress-bar-animated"
+                                                         role="progressbar"
+                                                         t-att-style="'width: ' + progressPct + '%'"
+                                                         t-att-aria-valuenow="progressPct"
+                                                         aria-valuemin="0" aria-valuemax="100">
+                                                        <t t-esc="progressPct"/>%
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </t>
+                                        <!-- When no visit is active, show full customer table -->
+                                        <t t-else="">
+                                        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
                                             <table class="table table-hover mb-0">
                                                 <thead class="table-light">
                                                     <tr>
@@ -689,9 +758,9 @@
                                 </div>
 
                                 <!-- Product Table -->
-                                <div class="table-responsive">
+                                <div class="table-responsive" style="max-height: 50vh; overflow-y: auto;">
                                     <table class="table table-hover table-bordered">
-                                        <thead class="table sticky-top">
+                                        <thead class="table-light sticky-top" style="z-index: 1;">
                                             <tr>
                                                 <th style="width: 50px;">#</th>
                                                 <th>Product Name</th>
