@@ -97,60 +97,69 @@ class KpiTarget(models.Model):
                  'employee_id', 'period_id')
     def _compute_actuals(self):
         for record in self:
-            actuals = {
+            # Start with manual actual entries (used as overrides or additions)
+            manual = {
                 'orders': 0.0,
                 'visits': 0.0,
                 'new_dealers': 0.0,
                 'payment_collected': 0.0,
                 'complaints_solved': 0.0,
             }
-            # Add manual actual entries
             for entry in record.actual_ids:
-                if entry.kpi_type in actuals:
-                    actuals[entry.kpi_type] += entry.value
+                if entry.kpi_type in manual:
+                    manual[entry.kpi_type] += entry.value
 
             employee = record.employee_id
             period = record.period_id
+
+            # ── System-computed actuals from visit.model ───────────────────────
+            # All 4 metrics are derived from a single query on completed visits:
+            #   Visits           = count of completed visits in the period
+            #   Orders           = sum of order_count per visit (orders placed during visits)
+            #   New Dealers      = count of visits where visit_for = 'Prospect'
+            #   Payment Collected= sum of total_order_amount per visit
+            #   Complaints Solved= manual entry only (no model tracks this yet)
+            sys_visits = 0.0
+            sys_orders = 0.0
+            sys_new_dealers = 0.0
+            sys_payment = 0.0
 
             if employee and period and period.date_from and period.date_to:
                 date_from = str(period.date_from) + ' 00:00:00'
                 date_to = str(period.date_to) + ' 23:59:59'
 
-                # Orders count from sale.order (requires 'sale' module)
-                if 'sale.order' in self.env:
-                    try:
-                        order_count = self.env['sale.order'].search_count([
-                            ('user_id.employee_ids', 'in', employee.id),
-                            ('date_order', '>=', date_from),
-                            ('date_order', '<=', date_to),
-                            ('state', 'in', ['sale', 'done']),
-                        ])
-                        system_orders = float(order_count)
-                        if system_orders > actuals['orders']:
-                            actuals['orders'] = system_orders
-                    except Exception:
-                        pass
-
-                # Visits count from visit.model (requires 'employee_dashboard' module)
                 if 'visit.model' in self.env:
                     try:
-                        visit_count = self.env['visit.model'].search_count([
+                        completed_visits = self.env['visit.model'].search([
                             ('employee_id', '=', employee.id),
+                            ('status', '=', 'completed'),
                             ('actual_start_time', '>=', date_from),
                             ('actual_start_time', '<=', date_to),
-                            ('status', '=', 'completed'),
                         ])
-                        system_visits = float(visit_count)
-                        if system_visits > actuals['visits']:
-                            actuals['visits'] = system_visits
+                        # Visits: count of completed visits
+                        sys_visits = float(len(completed_visits))
+
+                        # Orders: total number of orders placed across all visits
+                        sys_orders = float(sum(v.order_count for v in completed_visits))
+
+                        # New Dealers: visits made to Prospects (potential new dealers)
+                        sys_new_dealers = float(
+                            len(completed_visits.filtered(lambda v: v.visit_for == 'Prospect'))
+                        )
+
+                        # Payment Collected: total order amount across all visits
+                        sys_payment = sum(v.total_order_amount for v in completed_visits)
+
                     except Exception:
                         pass
 
-            record.actual_orders = actuals['orders']
-            record.actual_visits = actuals['visits']
-            record.actual_new_dealers = actuals['new_dealers']
-            record.actual_payment_collected = actuals['payment_collected']
-            record.actual_complaints_solved = actuals['complaints_solved']
+            # Use system value if it is greater than manual, otherwise use manual
+            record.actual_visits = max(sys_visits, manual['visits'])
+            record.actual_orders = max(sys_orders, manual['orders'])
+            record.actual_new_dealers = max(sys_new_dealers, manual['new_dealers'])
+            record.actual_payment_collected = max(sys_payment, manual['payment_collected'])
+            # Complaints: manual entry only (no system source yet)
+            record.actual_complaints_solved = manual['complaints_solved']
 
     # ──────────────────────────────────────────────────────────────────────────
     # Compute: Achievement percentages
