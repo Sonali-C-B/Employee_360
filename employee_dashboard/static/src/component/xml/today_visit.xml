@@ -499,90 +499,153 @@
                         </div>
                         <div class="modal-body">
                             <t t-if="state.salesOrderListData &amp;&amp; state.salesOrderListData.length > 0">
-                                <t t-foreach="state.salesOrderListData" t-as="order" t-key="order.id">
-                                    <div class="card mb-3 shadow-sm">
-                                        <div class="card-header bg-light" 
-                                             style="cursor: pointer;"
-                                             t-on-click="() => this.viewSalesOrderDetails(order.id)">
-                                            <div class="row align-items-center">
-                                                <div class="col-md-8">
-                                                    <h6 class="mb-0">
-                                                        <i class="fa fa-file-text-o me-2"></i>
-                                                        <strong><t t-esc="order.name"/></strong>
-                                                        <span t-attf-class="badge ms-2 {{getOrderStateBadge(order.state)}}">
-                                                            <t t-esc="getOrderStateText(order.state)"/>
-                                                        </span>
-                                                    </h6>
-                                                    <small class="text-muted">
-                                                        <i class="fa fa-calendar me-1"></i>
-                                                        <t t-esc="formatDateTime(order.date_order)"/>
-                                                    </small>
-                                                </div>
-                                                <div class="col-md-4 text-end">
-                                                    <h5 class="mb-0 text-primary">
-                                                        ₹<t t-esc="order.amount_total.toFixed(2)"/>
-                                                    </h5>
-                                                    <small class="text-muted">
-                                                        <i class="fa fa-hand-pointer-o me-1"></i> Click to view details
-                                                    </small>
+
+                                <!-- ── Today's Orders ── -->
+                                <t t-set="todaysOrders" t-value="state.salesOrderListData.filter(o => o.isToday)"/>
+                                <t t-if="todaysOrders.length > 0">
+                                    <div class="d-flex align-items-center mb-2 mt-1">
+                                        <span class="badge bg-primary me-2" style="font-size:0.85rem;">
+                                            <i class="fa fa-calendar-check-o me-1"></i> Today's Orders
+                                        </span>
+                                        <span class="text-muted" style="font-size:0.8rem;"><t t-esc="todaysOrders.length"/> order(s)</span>
+                                    </div>
+                                    <t t-foreach="todaysOrders" t-as="order" t-key="order.id">
+                                        <div class="card mb-3 shadow-sm border-primary">
+                                            <div class="card-header bg-primary bg-opacity-10"
+                                                 style="cursor: pointer;"
+                                                 t-on-click="() => this.viewSalesOrderDetails(order.id)">
+                                                <div class="row align-items-center">
+                                                    <div class="col-md-8">
+                                                        <h6 class="mb-0">
+                                                            <i class="fa fa-file-text-o me-2"></i>
+                                                            <strong><t t-esc="order.name"/></strong>
+                                                            <span t-attf-class="badge ms-2 {{getOrderStateBadge(order.state)}}">
+                                                                <t t-esc="getOrderStateText(order.state)"/>
+                                                            </span>
+                                                        </h6>
+                                                        <small class="text-muted">
+                                                            <i class="fa fa-calendar me-1"></i>
+                                                            <t t-esc="formatDateTime(order.date_order)"/>
+                                                        </small>
+                                                    </div>
+                                                    <div class="col-md-4 text-end">
+                                                        <h5 class="mb-0 text-primary">₹<t t-esc="order.amount_total.toFixed(2)"/></h5>
+                                                        <small class="text-muted"><i class="fa fa-hand-pointer-o me-1"></i> Click to view</small>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <div class="card-body">
-                                            <t t-if="order.lines &amp;&amp; order.lines.length > 0">
-                                                <table class="table table-sm table-bordered mb-0">
-                                                    <thead class="table-light">
-                                                        <tr>
-                                                            <th style="width: 50px;">#</th>
-                                                            <th>Product</th>
-                                                            <th class="text-center" style="width: 100px;">Qty</th>
-                                                            <th class="text-end" style="width: 120px;">Unit Price</th>
-                                                            <th class="text-end" style="width: 120px;">Subtotal</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        <t t-foreach="order.lines" t-as="line" t-key="line.id">
+                                            <div class="card-body">
+                                                <t t-if="order.lines &amp;&amp; order.lines.length > 0">
+                                                    <table class="table table-sm table-bordered mb-0">
+                                                        <thead class="table-light">
                                                             <tr>
-                                                                <td><t t-esc="line_index + 1"/></td>
-                                                                <td>
-                                                                    <strong><t t-esc="line.product_id ? line.product_id[1] : line.name"/></strong>
-                                                                </td>
-                                                                <td class="text-center">
-                                                                    <span class="badge bg-info">
-                                                                        <t t-esc="line.product_uom_qty"/>
-                                                                    </span>
-                                                                </td>
-                                                                <td class="text-end">
-                                                                    ₹<t t-esc="line.price_unit.toFixed(2)"/>
-                                                                </td>
-                                                                <td class="text-end">
-                                                                    <strong>₹<t t-esc="line.price_subtotal.toFixed(2)"/></strong>
-                                                                </td>
+                                                                <th style="width: 50px;">#</th>
+                                                                <th>Product</th>
+                                                                <th class="text-center" style="width: 100px;">Qty</th>
+                                                                <th class="text-end" style="width: 120px;">Unit Price</th>
+                                                                <th class="text-end" style="width: 120px;">Subtotal</th>
                                                             </tr>
-                                                        </t>
-                                                    </tbody>
-                                                    <tfoot class="table-light">
-                                                        <tr>
-                                                            <td colspan="4" class="text-end">
-                                                                <strong>Total Amount:</strong>
-                                                            </td>
-                                                            <td class="text-end">
-                                                                <h6 class="mb-0 text-primary">
-                                                                    ₹<t t-esc="order.amount_total.toFixed(2)"/>
-                                                                </h6>
-                                                            </td>
-                                                        </tr>
-                                                    </tfoot>
-                                                </table>
-                                            </t>
-                                            <t t-else="">
-                                                <div class="text-muted text-center py-2">
-                                                    <i class="fa fa-inbox"></i> No items in this order
-                                                </div>
-                                            </t>
+                                                        </thead>
+                                                        <tbody>
+                                                            <t t-foreach="order.lines" t-as="line" t-key="line.id">
+                                                                <tr>
+                                                                    <td><t t-esc="line_index + 1"/></td>
+                                                                    <td><strong><t t-esc="line.product_id ? line.product_id[1] : line.name"/></strong></td>
+                                                                    <td class="text-center"><span class="badge bg-info"><t t-esc="line.product_uom_qty"/></span></td>
+                                                                    <td class="text-end">₹<t t-esc="line.price_unit.toFixed(2)"/></td>
+                                                                    <td class="text-end"><strong>₹<t t-esc="line.price_subtotal.toFixed(2)"/></strong></td>
+                                                                </tr>
+                                                            </t>
+                                                        </tbody>
+                                                        <tfoot class="table-light">
+                                                            <tr>
+                                                                <td colspan="4" class="text-end"><strong>Total Amount:</strong></td>
+                                                                <td class="text-end"><h6 class="mb-0 text-primary">₹<t t-esc="order.amount_total.toFixed(2)"/></h6></td>
+                                                            </tr>
+                                                        </tfoot>
+                                                    </table>
+                                                </t>
+                                                <t t-else="">
+                                                    <div class="text-muted text-center py-2"><i class="fa fa-inbox"></i> No items in this order</div>
+                                                </t>
+                                            </div>
                                         </div>
-                                    </div>
+                                    </t>
                                 </t>
+
+                                <!-- ── Previous Orders ── -->
+                                <t t-set="previousOrders" t-value="state.salesOrderListData.filter(o => !o.isToday)"/>
+                                <t t-if="previousOrders.length > 0">
+                                    <div class="d-flex align-items-center mb-2 mt-3">
+                                        <span class="badge bg-secondary me-2" style="font-size:0.85rem;">
+                                            <i class="fa fa-history me-1"></i> Previous Sales Orders
+                                        </span>
+                                        <span class="text-muted" style="font-size:0.8rem;"><t t-esc="previousOrders.length"/> order(s)</span>
+                                    </div>
+                                    <t t-foreach="previousOrders" t-as="order" t-key="order.id">
+                                        <div class="card mb-3 shadow-sm">
+                                            <div class="card-header bg-light"
+                                                 style="cursor: pointer;"
+                                                 t-on-click="() => this.viewSalesOrderDetails(order.id)">
+                                                <div class="row align-items-center">
+                                                    <div class="col-md-8">
+                                                        <h6 class="mb-0">
+                                                            <i class="fa fa-file-text-o me-2"></i>
+                                                            <strong><t t-esc="order.name"/></strong>
+                                                            <span t-attf-class="badge ms-2 {{getOrderStateBadge(order.state)}}">
+                                                                <t t-esc="getOrderStateText(order.state)"/>
+                                                            </span>
+                                                        </h6>
+                                                        <small class="text-muted">
+                                                            <i class="fa fa-calendar me-1"></i>
+                                                            <t t-esc="formatDateTime(order.date_order)"/>
+                                                        </small>
+                                                    </div>
+                                                    <div class="col-md-4 text-end">
+                                                        <h5 class="mb-0 text-primary">₹<t t-esc="order.amount_total.toFixed(2)"/></h5>
+                                                        <small class="text-muted"><i class="fa fa-hand-pointer-o me-1"></i> Click to view</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="card-body">
+                                                <t t-if="order.lines &amp;&amp; order.lines.length > 0">
+                                                    <table class="table table-sm table-bordered mb-0">
+                                                        <thead class="table-light">
+                                                            <tr>
+                                                                <th style="width: 50px;">#</th>
+                                                                <th>Product</th>
+                                                                <th class="text-center" style="width: 100px;">Qty</th>
+                                                                <th class="text-end" style="width: 120px;">Unit Price</th>
+                                                                <th class="text-end" style="width: 120px;">Subtotal</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <t t-foreach="order.lines" t-as="line" t-key="line.id">
+                                                                <tr>
+                                                                    <td><t t-esc="line_index + 1"/></td>
+                                                                    <td><strong><t t-esc="line.product_id ? line.product_id[1] : line.name"/></strong></td>
+                                                                    <td class="text-center"><span class="badge bg-info"><t t-esc="line.product_uom_qty"/></span></td>
+                                                                    <td class="text-end">₹<t t-esc="line.price_unit.toFixed(2)"/></td>
+                                                                    <td class="text-end"><strong>₹<t t-esc="line.price_subtotal.toFixed(2)"/></strong></td>
+                                                                </tr>
+                                                            </t>
+                                                        </tbody>
+                                                        <tfoot class="table-light">
+                                                            <tr>
+                                                                <td colspan="4" class="text-end"><strong>Total Amount:</strong></td>
+                                                                <td class="text-end"><h6 class="mb-0 text-primary">₹<t t-esc="order.amount_total.toFixed(2)"/></h6></td>
+                                                            </tr>
+                                                        </tfoot>
+                                                    </table>
+                                                </t>
+                                                <t t-else="">
+                                                    <div class="text-muted text-center py-2"><i class="fa fa-inbox"></i> No items in this order</div>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+
                             </t>
                             <t t-else="">
                                 <div class="alert alert-info text-center">
