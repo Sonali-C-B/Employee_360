@@ -32,17 +32,20 @@ class KpiTargetPeriod(models.Model):
 
     @api.onchange('period_type', 'date_from')
     def _onchange_auto_fill(self):
-        """Auto-generate period name and end date based on type and start date."""
+        """Auto-generate period name (if empty) and end date based on type and start date."""
         if self.period_type and self.date_from:
             if self.period_type == 'monthly':
-                self.name = self.date_from.strftime('%B %Y')
+                if not self.name:
+                    self.name = self.date_from.strftime('%B %Y')
                 self.date_to = self.date_from + relativedelta(months=1, days=-1)
             elif self.period_type == 'quarterly':
-                q = (self.date_from.month - 1) // 3 + 1
-                self.name = f'Q{q} {self.date_from.year}'
+                if not self.name:
+                    q = (self.date_from.month - 1) // 3 + 1
+                    self.name = f'Q{q} {self.date_from.year}'
                 self.date_to = self.date_from + relativedelta(months=3, days=-1)
             elif self.period_type == 'yearly':
-                self.name = str(self.date_from.year)
+                if not self.name:
+                    self.name = str(self.date_from.year)
                 self.date_to = self.date_from + relativedelta(years=1, days=-1)
 
     def action_view_targets(self):

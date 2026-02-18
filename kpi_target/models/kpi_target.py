@@ -97,7 +97,7 @@ class KpiTarget(models.Model):
                  'employee_id', 'period_id')
     def _compute_actuals(self):
         for record in self:
-            # Start with manual actual entries (used as overrides or additions)
+            # Manual actual entries (used for New Dealers, Payment Collected, Complaints Solved)
             manual = {
                 'orders': 0.0,
                 'visits': 0.0,
@@ -112,22 +112,20 @@ class KpiTarget(models.Model):
             employee = record.employee_id
             period = record.period_id
 
-            # ── System-computed actuals from visit.model ───────────────────────
-            # All 4 metrics are derived from a single query on completed visits:
+            # ── System-computed actuals ────────────────────────────────────────
             #   Visits           = count of completed visits in the period
-            #   Orders           = sum of order_count per visit (orders placed during visits)
-            #   New Dealers      = count of visits where visit_for = 'Prospect'
-            #   Payment Collected= sum of total_order_amount per visit
-            #   Complaints Solved= manual entry only (no model tracks this yet)
+            #   Orders           = count of all sale orders in the period
+            #   New Dealers      = manual entry only
+            #   Payment Collected= manual entry only
+            #   Complaints Solved= manual entry only
             sys_visits = 0.0
             sys_orders = 0.0
-            sys_new_dealers = 0.0
-            sys_payment = 0.0
 
             if employee and period and period.date_from and period.date_to:
                 date_from = str(period.date_from) + ' 00:00:00'
                 date_to = str(period.date_to) + ' 23:59:59'
 
+                # Visits: count of completed visits in the period
                 if 'visit.model' in self.env:
                     try:
                         completed_visits = self.env['visit.model'].search([
@@ -136,29 +134,28 @@ class KpiTarget(models.Model):
                             ('actual_start_time', '>=', date_from),
                             ('actual_start_time', '<=', date_to),
                         ])
-                        # Visits: count of completed visits
                         sys_visits = float(len(completed_visits))
+                    except Exception:
+                        pass
 
-                        # Orders: total number of orders placed across all visits
-                        sys_orders = float(sum(v.order_count for v in completed_visits))
-
-                        # New Dealers: visits made to Prospects (potential new dealers)
-                        sys_new_dealers = float(
-                            len(completed_visits.filtered(lambda v: v.visit_for == 'Prospect'))
-                        )
-
-                        # Payment Collected: total order amount across all visits
-                        sys_payment = sum(v.total_order_amount for v in completed_visits)
-
+                # Orders: all sale orders for this employee in the period
+                if 'sale.order' in self.env and employee.user_id:
+                    try:
+                        sale_orders = self.env['sale.order'].search([
+                            ('user_id', '=', employee.user_id.id),
+                            ('date_order', '>=', date_from),
+                            ('date_order', '<=', date_to),
+                        ])
+                        sys_orders = float(len(sale_orders))
                     except Exception:
                         pass
 
             # Use system value if it is greater than manual, otherwise use manual
             record.actual_visits = max(sys_visits, manual['visits'])
             record.actual_orders = max(sys_orders, manual['orders'])
-            record.actual_new_dealers = max(sys_new_dealers, manual['new_dealers'])
-            record.actual_payment_collected = max(sys_payment, manual['payment_collected'])
-            # Complaints: manual entry only (no system source yet)
+            # New Dealers, Payment Collected, Complaints Solved: manual entry only
+            record.actual_new_dealers = manual['new_dealers']
+            record.actual_payment_collected = manual['payment_collected']
             record.actual_complaints_solved = manual['complaints_solved']
 
     # ──────────────────────────────────────────────────────────────────────────

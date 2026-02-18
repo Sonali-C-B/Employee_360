@@ -4,6 +4,8 @@
     padding: 20px;
     background: #f8f9fa;
     min-height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
 
     // ── Header ──────────────────────────────────────────────────────────────
     .kpi-dashboard-header {
@@ -158,8 +160,8 @@
         background: #fff;
         border-radius: 10px;
         box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-        overflow: hidden;
         overflow-x: auto;
+        overflow-y: visible;
 
         &::-webkit-scrollbar {
             height: 6px;
