@@ -9,7 +9,7 @@
         <field name="name">kpi.target.period.list</field>
         <field name="model">kpi.target.period</field>
         <field name="arch" type="xml">
-            <list string="Target Periods" editable="bottom"
+            <list string="Target Periods" 
                   decoration-muted="not active">
                 <field name="name"/>
                 <field name="period_type" widget="badge"
@@ -56,11 +56,7 @@
                             <field name="active" widget="boolean_toggle"/>
                         </group>
                     </group>
-                    <div class="alert alert-info" role="alert" style="margin-top: 8px;">
-                        <i class="fa fa-lightbulb-o me-1"/>
-                        <strong>Tip:</strong> Select the Period Type and Start Date — the period name
-                        and end date will be filled in automatically.
-                    </div>
+                    
                 </sheet>
             </form>
         </field>
@@ -282,23 +278,7 @@
                                                 <span class="badge bg-danger" invisible="unallocated_payment_collected >= 0">Over</span>
                                             </td>
                                         </tr>
-                                        <tr>
-                                            <td><strong>Complaints Solved</strong></td>
-                                            <td class="text-end">
-                                                <field name="total_target_complaints_solved" readonly="1" nolabel="1"/>
-                                            </td>
-                                            <td class="text-end">
-                                                <field name="team_allocated_complaints_solved" readonly="1" nolabel="1"/>
-                                            </td>
-                                            <td class="text-end">
-                                                <field name="unallocated_complaints_solved" readonly="1" nolabel="1"/>
-                                            </td>
-                                            <td class="text-center">
-                                                <span class="badge bg-success" invisible="unallocated_complaints_solved != 0">Done</span>
-                                                <span class="badge bg-warning text-dark" invisible="unallocated_complaints_solved == 0 or unallocated_complaints_solved &lt;= 0">Pending</span>
-                                                <span class="badge bg-danger" invisible="unallocated_complaints_solved >= 0">Over</span>
-                                            </td>
-                                        </tr>
+                                        
                                     </tbody>
                                 </table>
                             </div>
