@@ -506,6 +506,10 @@ export class PJPList extends Component {
 
     // ==================== CREATE PJP MODAL ====================
 
+    getToday() {
+        return new Date().toISOString().split('T')[0];
+    }
+
     openCreatePJPModal() {
         if (!this.props.employeeId) {
             this.notification.add("Please select an employee first", { type: "warning" });

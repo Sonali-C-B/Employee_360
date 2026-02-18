@@ -425,20 +425,28 @@
                             <button type="button" class="btn-close btn-close-white" t-on-click="closeCreatePJPModal"></button>
                         </div>
                         <div class="modal-body">
+                            <div class="alert alert-info py-2 mb-3" style="font-size:0.85rem;">
+                                <i class="fa fa-info-circle me-1"></i>
+                                PJP will be created for beats already assigned in the calendar for the selected future date range.
+                            </div>
                             <div class="row mb-3">
                                 <div class="col-md-6">
                                     <label class="form-label fw-bold">Start Date <span class="text-danger">*</span></label>
-                                    <input type="date" 
-                                           class="form-control" 
+                                    <input type="date"
+                                           class="form-control"
                                            t-model="state.createPJPForm.startDate"
+                                           t-att-min="getToday()"
                                            required="required"/>
+                                    <div class="form-text text-muted">Must be today or a future date</div>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-bold">End Date <span class="text-danger">*</span></label>
-                                    <input type="date" 
-                                           class="form-control" 
+                                    <input type="date"
+                                           class="form-control"
                                            t-model="state.createPJPForm.endDate"
+                                           t-att-min="state.createPJPForm.startDate || getToday()"
                                            required="required"/>
+                                    <div class="form-text text-muted">Must be on or after start date</div>
                                 </div>
                             </div>
                         </div>
