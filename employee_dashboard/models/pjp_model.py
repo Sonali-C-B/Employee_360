@@ -199,44 +199,26 @@ class HrEmployee(models.Model):
             'state': 'draft',
         })
 
-        # Create PJP items with NEW beats
+        # Create PJP items referencing the EXISTING beats (no new beat creation)
         pjp_items = []
         sequence = 10
         dates_processed = set()
-        
+
         for original_beat in beats_with_dates:
             beat_date = original_beat.beat_date
-            
+
             if beat_date in dates_processed:
                 continue
-            
+
             dates_processed.add(beat_date)
-            
-            # CREATE NEW BEAT for PJP item
-            new_beat = self.env['beat.module'].create({
-                'name': f"{original_beat.name} (PJP)",
-                'employee_id': self.id,
-                'beat_date': beat_date,
-            })
-            
-            # Clone all beat lines
-            beat_lines = self.env['beat.line'].search([
-                ('beat_id', '=', original_beat.id)
-            ])
-            
-            for line in beat_lines:
-                self.env['beat.line'].create({
-                    'beat_id': new_beat.id,
-                    'partner_id': line.partner_id.id,
-                    'sequence': line.sequence,
-                    'notes': line.notes,
-                })
-            
-            # Create PJP item
+
+            # Reference the existing beat directly — do NOT create a new beat
+            # (creating a new beat for the same employee+date would violate
+            #  the ONE BEAT PER DAY constraint)
             pjp_items.append({
                 'pjp_id': pjp.id,
                 'employee_id': self.id,
-                'assigned_beat_id': new_beat.id,
+                'assigned_beat_id': original_beat.id,
                 'date': beat_date,
                 'sequence': sequence,
                 'status': 'draft',
