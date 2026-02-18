@@ -278,7 +278,13 @@
                                 <label class="form-label fw-bold">
                                     Select Beat to Switch To <span class="text-primary">*</span>
                                 </label>
-                                <t t-if="getAvailableBeatsForSwitch().length &gt; 0">
+                                <t t-if="state.switchBeatLoading">
+                                    <div class="text-center py-4">
+                                        <i class="fa fa-spinner fa-spin fa-2x text-primary"></i>
+                                        <p class="mt-2 text-muted">Loading available beats...</p>
+                                    </div>
+                                </t>
+                                <t t-elif="getAvailableBeatsForSwitch().length &gt; 0">
                                     <div class="row g-3">
                                         <t t-foreach="getAvailableBeatsForSwitch()" t-as="beat" t-key="beat.id">
                                             <div class="col-12">
@@ -317,7 +323,7 @@
                                         </t>
                                     </div>
                                 </t>
-                                <t t-else="">
+                                <t t-elif="!state.switchBeatLoading">
                                     <div class="alert alert-info">
                                         <i class="fa fa-info-circle me-2"></i>
                                         No other beats available.
