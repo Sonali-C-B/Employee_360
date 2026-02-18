@@ -68,8 +68,7 @@
                         <page string="Comments &amp; Images" name="comments">
                             <group>
                                 <field name="visit_comments" widget="text"/>
-                                <field name="store_image" widget="image" class="oe_avatar"
-                                       required="status == 'completed'"/>
+                                <field name="store_image" widget="image" class="oe_avatar"/>
                                 <field name="store_image_filename" invisible="1"/>
                             </group>
                         </page>

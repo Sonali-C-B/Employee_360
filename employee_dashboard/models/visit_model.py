@@ -79,6 +79,14 @@ class VisitModel(models.Model):
     # Company
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
+    @api.constrains('status', 'store_image')
+    def _check_store_image_required(self):
+        for record in self:
+            if record.status == 'completed' and not record.store_image:
+                raise ValidationError(
+                    _('A Store Image (attachment) is required to mark a visit as Completed.')
+                )
+
     @api.model
     def create(self, vals):
         if vals.get('name', 'New') == 'New':
