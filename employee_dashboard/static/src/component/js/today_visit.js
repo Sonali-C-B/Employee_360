@@ -763,8 +763,6 @@ export class TodayVisit extends Component {
         }
 
         try {
-            const today = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
-
             const orders = await this.orm.searchRead(
                 "sale.order",
                 [["partner_id", "=", this.state.activeVisit.partner_id[0]]],
@@ -773,9 +771,6 @@ export class TodayVisit extends Component {
             );
 
             for (const order of orders) {
-                // Mark orders placed today vs previous orders
-                order.isToday = order.date_order && order.date_order.startsWith(today);
-
                 if (order.order_line && order.order_line.length > 0) {
                     const orderLines = await this.orm.searchRead(
                         "sale.order.line",
