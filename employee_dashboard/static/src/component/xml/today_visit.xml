@@ -12,10 +12,15 @@
                 </h4>
                 
                 <div class="d-flex gap-2">
-                    <t t-if="!state.dayStarted">
+                    <t t-if="!state.dayStarted &amp;&amp; !state.dayEnded">
                         <button class="btn btn-primary" t-on-click="() => this.openStartDayModal()">
                             <i class="fa fa-play me-1"></i> Start Day
                         </button>
+                    </t>
+                    <t t-if="state.dayEnded">
+                        <span class="badge bg-secondary fs-6 px-3 py-2">
+                            <i class="fa fa-check-circle me-1"></i> Day Ended
+                        </span>
                     </t>
                     
                     <t t-if="state.dayStarted">
@@ -51,6 +56,23 @@
                                 <i class="fa fa-user me-2"></i>
                                 <strong><t t-esc="state.customerSummary.name"/></strong>
                             </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-3 mt-2" style="font-size:0.82rem; opacity:0.92;">
+                            <t t-if="state.customerSummary.category">
+                                <span><i class="fa fa-tag me-1"></i><t t-esc="state.customerSummary.category"/></span>
+                            </t>
+                            <t t-if="state.customerSummary.companyType">
+                                <span><i class="fa fa-building me-1"></i><t t-esc="state.customerSummary.companyType"/></span>
+                            </t>
+                            <t t-if="state.customerSummary.phone">
+                                <span><i class="fa fa-phone me-1"></i><t t-esc="state.customerSummary.phone"/></span>
+                            </t>
+                            <t t-if="state.customerSummary.address">
+                                <span><i class="fa fa-map-marker me-1"></i><t t-esc="state.customerSummary.address"/></span>
+                            </t>
+                            <t t-if="state.customerSummary.businessType">
+                                <span><i class="fa fa-briefcase me-1"></i><t t-esc="state.customerSummary.businessType"/></span>
+                            </t>
                         </div>
                     </div>
                     <div class="card-body py-3">

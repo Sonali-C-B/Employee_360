@@ -26,6 +26,7 @@ export class TodayVisit extends Component {
             showVisitCommentsModal: false,
             activeVisit: null,
             dayStarted: false,
+            dayEnded: false,
             beatStarted: false,
             currentBeatLine: null,
             currentBeatLineIndex: 0,
@@ -280,9 +281,11 @@ export class TodayVisit extends Component {
                 if (!hasCheckedOut) {
                     console.log("✅ Day is ACTIVE (no check-out)");
                     this.state.dayStarted = true;
+                    this.state.dayEnded = false;
                 } else {
                     console.log("❌ Day has ENDED (check-out exists)");
                     this.state.dayStarted = false;
+                    this.state.dayEnded = true;
                     this.state.beatStarted = false;
                     this.state.currentAttendanceId = null;
                     this.state.activeVisit = null;
@@ -293,6 +296,7 @@ export class TodayVisit extends Component {
             } else {
                 console.log("ℹ️ No attendance record for today");
                 this.state.dayStarted = false;
+                this.state.dayEnded = false;
                 this.state.beatStarted = false;
                 this.state.currentAttendanceId = null;
                 this.state.activeVisit = null;
@@ -1790,6 +1794,7 @@ export class TodayVisit extends Component {
                 console.log("✅ Checkout successful! Resetting all state...");
                 
                 this.state.dayStarted = false;
+                this.state.dayEnded = true;
                 this.state.beatStarted = false;
                 this.state.activeVisit = null;
                 this.state.selectedBeat = null;
