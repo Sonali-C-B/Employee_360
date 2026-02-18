@@ -108,11 +108,13 @@ class HrEmployee(models.Model):
                         ('beat_id', '=', original_beat.id)
                     ])
                     
-                    # Create new beat
+                    # Create new beat — preserve the original beat_number so
+                    # rotated copies are identifiable as the same beat route.
                     new_beat = self.env['beat.module'].create({
                         'name': f"{original_beat.name} (Rotation {rotation_cycles + 1})",
                         'employee_id': self.id,
                         'beat_date': current_date,
+                        'beat_number': original_beat.beat_number,
                     })
                     
                     # Clone beat lines to new beat

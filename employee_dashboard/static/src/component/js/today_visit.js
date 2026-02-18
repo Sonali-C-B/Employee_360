@@ -76,10 +76,12 @@ export class TodayVisit extends Component {
                 locationData: null,
             },
             
-            switchBeatForm: {  
+            switchBeatForm: {
                 reason: "",
                 newBeat: null,
             },
+            allBeatsForSwap: [],       // All eligible beats to switch to (loaded on modal open)
+            switchBeatLoading: false,  // Loading flag for beat swap modal
 
             visitCommentsForm: {
                 comments: "",
@@ -1436,7 +1438,7 @@ export class TodayVisit extends Component {
         this.state.switchBeatForm.selectedNewBeat = beatId;
     }
     
-    openSwitchBeatSelection() {  
+    async openSwitchBeatSelection() {
         if (this.state.activeVisit) {
             this.notification.add("Please end the current visit before switching beats", { type: "warning" });
             return;
@@ -1446,7 +1448,65 @@ export class TodayVisit extends Component {
             reason: "",
             newBeat: null,
         };
+        this.state.allBeatsForSwap = [];
         this.state.showSwitchBeatModal = true;
+
+        // Load all eligible beats for the swap modal
+        await this.loadBeatsForSwap();
+    }
+
+    async loadBeatsForSwap() {
+        const employeeId = this.getEmployeeId();
+        if (!employeeId) return;
+
+        this.state.switchBeatLoading = true;
+        try {
+            const today = new Date().toISOString().slice(0, 10);
+
+            // Load all non-completed, non-swapped beats for this employee
+            // (regardless of date — unscheduled beats can also be swapped to)
+            const beats = await this.orm.searchRead(
+                "beat.module",
+                [
+                    ["employee_id", "=", employeeId],
+                    ["status", "in", ["pending", "draft"]],
+                    ["id", "!=", this.state.selectedBeat?.id || 0],
+                ],
+                ["id", "name", "beat_number", "beat_date", "status"]
+            );
+
+            for (const beat of beats) {
+                const beatLines = await this.orm.searchRead(
+                    "beat.line",
+                    [["beat_id", "=", beat.id]],
+                    ["id", "partner_id", "partner_phone", "partner_mobile", "sequence"],
+                    { order: "sequence asc" }
+                );
+                beat.beatLines = beatLines;
+                beat.customerCount = beatLines.length;
+
+                // Check today's visits for each beat line
+                for (const line of beatLines) {
+                    const visits = await this.orm.searchRead(
+                        "visit.model",
+                        [
+                            ["beat_line_id", "=", line.id],
+                            ["actual_start_time", ">=", today],
+                            ["actual_start_time", "<=", today + " 23:59:59"],
+                        ],
+                        ["id", "status", "actual_start_time", "actual_end_time"]
+                    );
+                    line.visitStatus = visits.length > 0 ? visits[0] : null;
+                }
+            }
+
+            this.state.allBeatsForSwap = beats;
+        } catch (error) {
+            console.error("Error loading beats for swap:", error);
+            this.notification.add("Failed to load available beats", { type: "danger" });
+        } finally {
+            this.state.switchBeatLoading = false;
+        }
     }
 
     selectNewBeat(beat) {
@@ -1455,21 +1515,16 @@ export class TodayVisit extends Component {
     
 
     getAvailableBeatsForSwitch() {
-        // Use allBeatsToday (unfiltered) so we can see ALL beats, not just the display-filtered ones
-        const allBeats = this.state.allBeatsToday || this.state.beats;
-        const today = new Date().toISOString().slice(0, 10);
-
-        return allBeats.filter(b => {
+        // Use allBeatsForSwap which includes ALL pending/draft beats for this employee
+        // (not restricted to today's date — unscheduled beats can also be swapped to)
+        return (this.state.allBeatsForSwap || []).filter(b => {
             // Exclude the currently active beat
             if (b.id === this.state.selectedBeat?.id) return false;
-
-            if (b.beat_date !== today) return false;
 
             // Only show beats that have at least one customer
             if (!b.beatLines || b.beatLines.length === 0) return false;
 
             // Only show beats that have at least one incomplete (not visited) customer
-            // This is the primary filter - beats with all visits completed are excluded
             const hasIncompleteVisits = b.beatLines.some(line =>
                 !line.visitStatus || line.visitStatus.status !== 'completed'
             );

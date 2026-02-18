@@ -94,16 +94,22 @@ class BeatModule(models.Model):
     def _check_one_beat_per_day(self):
         """
         Enforce ONE DAY ONE BEAT rule
-        Only one beat can be assigned to an employee per day
+        Only one beat can be assigned to an employee per day.
+        Swapped beats are excluded from this check to allow beat swapping.
         """
         for record in self:
+            # Skip constraint for swapped beats — they are replaced beats and
+            # can co-exist with the newly active beat on the same date.
+            if record.status == 'swapped':
+                continue
             if record.beat_date and record.employee_id:
                 existing_beats = self.search([
                     ('id', '!=', record.id),
                     ('employee_id', '=', record.employee_id.id),
                     ('beat_date', '=', record.beat_date),
+                    ('status', '!=', 'swapped'),
                 ])
-                
+
                 if existing_beats:
                     raise ValidationError(
                         f"Only one beat can be assigned per day!\n\n"
@@ -130,28 +136,34 @@ class BeatModule(models.Model):
         
     def action_swap_beat(self, new_beat_id, reason):
         self.ensure_one()
-        
+
         if not new_beat_id or not reason:
             return {'success': False, 'error': 'New beat ID and reason are required'}
-        
+
         new_beat = self.env['beat.module'].browse(new_beat_id)
-        
+
         if not new_beat.exists():
             return {'success': False, 'error': 'Selected beat does not exist'}
-        
+
         if new_beat.status == 'in_progress':
             return {'success': False, 'error': 'Selected beat is already in progress'}
-        
+
+        # Use the current beat's date (today) so the new beat appears in today's list
+        today_date = self.beat_date or fields.Date.today()
+
+        # Mark old beat as swapped first so the constraint allows the new beat
+        # to take the same date (swapped beats are excluded from the one-beat-per-day check)
         self.write({
             'status': 'swapped',
             'swap_reason': reason,
             'swapped_date': fields.Datetime.now(),
             'swapped_to_beat_id': new_beat.id,
         })
-        
+
         new_beat.write({
             'status': 'in_progress',
             'swapped_from_beat_id': self.id,
+            'beat_date': today_date,
         })
         
         return {
