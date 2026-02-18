@@ -1,54 +1,93 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api
 
+KPI_TYPES = [
+    ('orders', 'Orders'),
+    ('visits', 'Visits'),
+    ('new_dealers', 'New Dealers'),
+    ('payment_collected', 'Payment Collected'),
+    ('complaints_solved', 'Complaints Solved'),
+]
+
 
 class KpiTarget(models.Model):
     _name = 'kpi.target'
-    _description = 'KPI Target'
+    _description = 'KPI Target – Individual'
+    _order = 'period_id desc, employee_id'
     _sql_constraints = [
         ('unique_employee_period', 'UNIQUE(employee_id, period_id)',
          'Each employee can have only one target per period!')
     ]
 
-    employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
-    period_id = fields.Many2one('kpi.target.period', string='Period', required=True)
+    name = fields.Char(string='Reference', compute='_compute_name', store=True)
+    employee_id = fields.Many2one('hr.employee', string='Employee / Executive', required=True, index=True)
+    department_id = fields.Many2one(
+        'hr.department', related='employee_id.department_id', store=True, string='Department')
+    job_id = fields.Many2one(
+        'hr.job', related='employee_id.job_id', store=True, string='Job Position')
+    period_id = fields.Many2one('kpi.target.period', string='Period', required=True, index=True)
     period_type = fields.Selection(related='period_id.period_type', string='Period Type', store=True)
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
         ('done', 'Done'),
-    ], string='State', default='draft')
+    ], string='Status', default='draft')
 
-    # Link to team target (optional — set when this record belongs to a team)
+    # Link to team target (optional)
     manager_target_id = fields.Many2one(
         'kpi.manager.target', string='Team Target',
         ondelete='cascade', index=True,
-        help='If set, this individual target belongs to the manager\'s team target.')
+        help='Set when this individual target belongs to a manager\'s team target.')
 
     item_ids = fields.One2many('kpi.target.item', 'target_id', string='Target Items')
     actual_ids = fields.One2many('kpi.actual', 'target_id', string='Actual Entries')
 
     # ─── Target fields (editable) ──────────────────────────────────────────────
-    target_sales = fields.Float(string='Target Sales', default=0.0)
-    target_visits = fields.Float(string='Target Visits', default=0.0)
-    target_new_dealers = fields.Float(string='Target New Dealers', default=0.0)
-    target_payment_collected = fields.Float(string='Target Payment Collected', default=0.0)
-    target_complaints_solved = fields.Float(string='Target Complaints Solved', default=0.0)
+    target_orders = fields.Float(string='Target Orders', default=0.0,
+                                 help='Number of orders to be placed in this period')
+    target_visits = fields.Float(string='Target Visits', default=0.0,
+                                 help='Number of customer visits to complete')
+    target_new_dealers = fields.Float(string='Target New Dealers', default=0.0,
+                                      help='Number of new dealers to be added')
+    target_payment_collected = fields.Float(string='Target Payment Collected', default=0.0,
+                                            help='Payment collection target amount')
+    target_complaints_solved = fields.Float(string='Target Complaints Solved', default=0.0,
+                                            help='Number of complaints to resolve')
 
     # ─── Actual fields (computed from manual entries + system data) ────────────
-    actual_sales = fields.Float(string='Actual Sales', compute='_compute_actuals', store=True)
-    actual_visits = fields.Float(string='Actual Visits', compute='_compute_actuals', store=True)
-    actual_new_dealers = fields.Float(string='Actual New Dealers', compute='_compute_actuals', store=True)
-    actual_payment_collected = fields.Float(string='Actual Payment Collected', compute='_compute_actuals', store=True)
-    actual_complaints_solved = fields.Float(string='Actual Complaints Solved', compute='_compute_actuals', store=True)
+    actual_orders = fields.Float(
+        string='Actual Orders', compute='_compute_actuals', store=True)
+    actual_visits = fields.Float(
+        string='Actual Visits', compute='_compute_actuals', store=True)
+    actual_new_dealers = fields.Float(
+        string='Actual New Dealers', compute='_compute_actuals', store=True)
+    actual_payment_collected = fields.Float(
+        string='Actual Payment Collected', compute='_compute_actuals', store=True)
+    actual_complaints_solved = fields.Float(
+        string='Actual Complaints Solved', compute='_compute_actuals', store=True)
 
     # ─── Achievement % fields (computed) ──────────────────────────────────────
-    achievement_sales = fields.Float(string='Achievement Sales %', compute='_compute_achievements', store=True)
-    achievement_visits = fields.Float(string='Achievement Visits %', compute='_compute_achievements', store=True)
-    achievement_new_dealers = fields.Float(string='Achievement New Dealers %', compute='_compute_achievements', store=True)
-    achievement_payment_collected = fields.Float(string='Achievement Payment Collected %', compute='_compute_achievements', store=True)
-    achievement_complaints_solved = fields.Float(string='Achievement Complaints Solved %', compute='_compute_achievements', store=True)
-    overall_achievement = fields.Float(string='Overall Achievement %', compute='_compute_achievements', store=True)
+    achievement_orders = fields.Float(
+        string='Orders Achievement %', compute='_compute_achievements', store=True)
+    achievement_visits = fields.Float(
+        string='Visits Achievement %', compute='_compute_achievements', store=True)
+    achievement_new_dealers = fields.Float(
+        string='New Dealers Achievement %', compute='_compute_achievements', store=True)
+    achievement_payment_collected = fields.Float(
+        string='Payment Achievement %', compute='_compute_achievements', store=True)
+    achievement_complaints_solved = fields.Float(
+        string='Complaints Achievement %', compute='_compute_achievements', store=True)
+    overall_achievement = fields.Float(
+        string='Overall Achievement %', compute='_compute_achievements', store=True)
+
+    # ──────────────────────────────────────────────────────────────────────────
+
+    @api.depends('employee_id', 'period_id')
+    def _compute_name(self):
+        for rec in self:
+            parts = [rec.employee_id.name or '', rec.period_id.name or '']
+            rec.name = ' / '.join(p for p in parts if p) or 'New Target'
 
     # ──────────────────────────────────────────────────────────────────────────
     # Compute: Actuals from manual entries + system data
@@ -58,57 +97,56 @@ class KpiTarget(models.Model):
                  'employee_id', 'period_id')
     def _compute_actuals(self):
         for record in self:
-            # Start from manual kpi.actual entries
             actuals = {
-                'sales': 0.0,
+                'orders': 0.0,
                 'visits': 0.0,
                 'new_dealers': 0.0,
                 'payment_collected': 0.0,
                 'complaints_solved': 0.0,
             }
+            # Add manual actual entries
             for entry in record.actual_ids:
                 if entry.kpi_type in actuals:
                     actuals[entry.kpi_type] += entry.value
-
-            # ── Augment with live system data (if related modules are installed) ──
 
             employee = record.employee_id
             period = record.period_id
 
             if employee and period and period.date_from and period.date_to:
+                date_from = str(period.date_from) + ' 00:00:00'
+                date_to = str(period.date_to) + ' 23:59:59'
 
-                # Sales actuals from sale.order (requires 'sale' module)
+                # Orders count from sale.order (requires 'sale' module)
                 if 'sale.order' in self.env:
                     try:
-                        orders = self.env['sale.order'].search([
+                        order_count = self.env['sale.order'].search_count([
                             ('user_id.employee_ids', 'in', employee.id),
-                            ('date_order', '>=', str(period.date_from) + ' 00:00:00'),
-                            ('date_order', '<=', str(period.date_to) + ' 23:59:59'),
+                            ('date_order', '>=', date_from),
+                            ('date_order', '<=', date_to),
                             ('state', 'in', ['sale', 'done']),
                         ])
-                        system_sales = sum(orders.mapped('amount_total'))
-                        # Use system value when greater (prevents double-count if manually entered too)
-                        if system_sales > actuals['sales']:
-                            actuals['sales'] = system_sales
+                        system_orders = float(order_count)
+                        if system_orders > actuals['orders']:
+                            actuals['orders'] = system_orders
                     except Exception:
                         pass
 
-                # Visits actuals from visit.model (requires 'employee_dashboard' module)
+                # Visits count from visit.model (requires 'employee_dashboard' module)
                 if 'visit.model' in self.env:
                     try:
-                        visits = self.env['visit.model'].search([
+                        visit_count = self.env['visit.model'].search_count([
                             ('employee_id', '=', employee.id),
-                            ('actual_start_time', '>=', str(period.date_from) + ' 00:00:00'),
-                            ('actual_start_time', '<=', str(period.date_to) + ' 23:59:59'),
+                            ('actual_start_time', '>=', date_from),
+                            ('actual_start_time', '<=', date_to),
                             ('status', '=', 'completed'),
                         ])
-                        system_visits = len(visits)
+                        system_visits = float(visit_count)
                         if system_visits > actuals['visits']:
-                            actuals['visits'] = float(system_visits)
+                            actuals['visits'] = system_visits
                     except Exception:
                         pass
 
-            record.actual_sales = actuals['sales']
+            record.actual_orders = actuals['orders']
             record.actual_visits = actuals['visits']
             record.actual_new_dealers = actuals['new_dealers']
             record.actual_payment_collected = actuals['payment_collected']
@@ -119,46 +157,44 @@ class KpiTarget(models.Model):
     # ──────────────────────────────────────────────────────────────────────────
 
     @api.depends(
-        'target_sales', 'target_visits', 'target_new_dealers',
+        'target_orders', 'target_visits', 'target_new_dealers',
         'target_payment_collected', 'target_complaints_solved',
-        'actual_sales', 'actual_visits', 'actual_new_dealers',
+        'actual_orders', 'actual_visits', 'actual_new_dealers',
         'actual_payment_collected', 'actual_complaints_solved',
     )
     def _compute_achievements(self):
         for record in self:
-            record.achievement_sales = (
-                record.actual_sales / record.target_sales * 100) if record.target_sales else 0.0
-            record.achievement_visits = (
-                record.actual_visits / record.target_visits * 100) if record.target_visits else 0.0
-            record.achievement_new_dealers = (
-                record.actual_new_dealers / record.target_new_dealers * 100) if record.target_new_dealers else 0.0
-            record.achievement_payment_collected = (
-                record.actual_payment_collected / record.target_payment_collected * 100) if record.target_payment_collected else 0.0
-            record.achievement_complaints_solved = (
-                record.actual_complaints_solved / record.target_complaints_solved * 100) if record.target_complaints_solved else 0.0
+            def pct(actual, target):
+                return round(actual / target * 100, 2) if target else 0.0
 
-            achievements = []
-            for target_val, ach_val in [
-                (record.target_sales, record.achievement_sales),
-                (record.target_visits, record.achievement_visits),
-                (record.target_new_dealers, record.achievement_new_dealers),
-                (record.target_payment_collected, record.achievement_payment_collected),
-                (record.target_complaints_solved, record.achievement_complaints_solved),
-            ]:
-                if target_val > 0:
-                    achievements.append(ach_val)
+            record.achievement_orders = pct(record.actual_orders, record.target_orders)
+            record.achievement_visits = pct(record.actual_visits, record.target_visits)
+            record.achievement_new_dealers = pct(record.actual_new_dealers, record.target_new_dealers)
+            record.achievement_payment_collected = pct(
+                record.actual_payment_collected, record.target_payment_collected)
+            record.achievement_complaints_solved = pct(
+                record.actual_complaints_solved, record.target_complaints_solved)
 
-            record.overall_achievement = sum(achievements) / len(achievements) if achievements else 0.0
+            achieved = [
+                a for t, a in [
+                    (record.target_orders, record.achievement_orders),
+                    (record.target_visits, record.achievement_visits),
+                    (record.target_new_dealers, record.achievement_new_dealers),
+                    (record.target_payment_collected, record.achievement_payment_collected),
+                    (record.target_complaints_solved, record.achievement_complaints_solved),
+                ] if t > 0
+            ]
+            record.overall_achievement = round(
+                sum(achieved) / len(achieved), 2) if achieved else 0.0
 
     # ──────────────────────────────────────────────────────────────────────────
-    # Sync target items (denormalized)
+    # Sync target items (denormalized store)
     # ──────────────────────────────────────────────────────────────────────────
 
     def sync_target_items(self):
-        """Sync denormalized target fields to kpi.target.item records."""
         for record in self:
             kpi_mapping = {
-                'sales': record.target_sales,
+                'orders': record.target_orders,
                 'visits': record.target_visits,
                 'new_dealers': record.target_new_dealers,
                 'payment_collected': record.target_payment_collected,
@@ -184,7 +220,7 @@ class KpiTarget(models.Model):
     def write(self, vals):
         result = super().write(vals)
         target_fields = [
-            'target_sales', 'target_visits', 'target_new_dealers',
+            'target_orders', 'target_visits', 'target_new_dealers',
             'target_payment_collected', 'target_complaints_solved',
         ]
         if any(f in vals for f in target_fields):
@@ -210,16 +246,16 @@ class KpiTarget(models.Model):
 
     @api.model
     def get_kpi_dashboard_data(self, period_id=None):
-        """Return dashboard data including individual and team targets."""
+        """Return dashboard data for both individual and team targets."""
         domain = [('period_id', '=', period_id)] if period_id else []
-        targets = self.search(domain)
+        targets = self.search(domain, order='employee_id')
 
         kpi_types = [
-            {'key': 'sales', 'label': 'Sales'},
+            {'key': 'orders', 'label': 'Orders'},
             {'key': 'visits', 'label': 'Visits'},
             {'key': 'new_dealers', 'label': 'New Dealers'},
-            {'key': 'payment_collected', 'label': 'Payment Collected'},
-            {'key': 'complaints_solved', 'label': 'Complaints Solved'},
+            {'key': 'payment_collected', 'label': 'Payment'},
+            {'key': 'complaints_solved', 'label': 'Complaints'},
         ]
 
         rows = []
@@ -228,26 +264,29 @@ class KpiTarget(models.Model):
                 'id': target.id,
                 'employee_id': target.employee_id.id,
                 'employee_name': target.employee_id.name,
+                'department': target.department_id.name or '',
                 'period_id': target.period_id.id,
                 'period_name': target.period_id.name,
                 'state': target.state,
+                'is_team_member': bool(target.manager_target_id),
                 'manager_target_id': target.manager_target_id.id or False,
+                'manager_name': target.manager_target_id.manager_id.name if target.manager_target_id else '',
                 'targets': {
-                    'sales': target.target_sales,
+                    'orders': target.target_orders,
                     'visits': target.target_visits,
                     'new_dealers': target.target_new_dealers,
                     'payment_collected': target.target_payment_collected,
                     'complaints_solved': target.target_complaints_solved,
                 },
                 'actuals': {
-                    'sales': target.actual_sales,
+                    'orders': target.actual_orders,
                     'visits': target.actual_visits,
                     'new_dealers': target.actual_new_dealers,
                     'payment_collected': target.actual_payment_collected,
                     'complaints_solved': target.actual_complaints_solved,
                 },
                 'achievements': {
-                    'sales': target.achievement_sales,
+                    'orders': target.achievement_orders,
                     'visits': target.achievement_visits,
                     'new_dealers': target.achievement_new_dealers,
                     'payment_collected': target.achievement_payment_collected,
@@ -256,9 +295,41 @@ class KpiTarget(models.Model):
                 },
             })
 
+        # Team targets summary
+        team_domain = [('period_id', '=', period_id)] if period_id else []
+        team_targets = self.env['kpi.manager.target'].search(team_domain, order='manager_id')
+        team_rows = []
+        for tt in team_targets:
+            team_rows.append({
+                'id': tt.id,
+                'manager_name': tt.manager_id.name,
+                'department': tt.department_id.name or '',
+                'period_name': tt.period_id.name,
+                'assignment_mode': tt.assignment_mode,
+                'member_count': tt.member_count,
+                'state': tt.state,
+                'is_fully_allocated': tt.is_fully_allocated,
+                'total_targets': {
+                    'orders': tt.total_target_orders,
+                    'visits': tt.total_target_visits,
+                    'new_dealers': tt.total_target_new_dealers,
+                    'payment_collected': tt.total_target_payment_collected,
+                    'complaints_solved': tt.total_target_complaints_solved,
+                },
+                'team_actuals': {
+                    'orders': tt.team_actual_orders,
+                    'visits': tt.team_actual_visits,
+                    'new_dealers': tt.team_actual_new_dealers,
+                    'payment_collected': tt.team_actual_payment_collected,
+                    'complaints_solved': tt.team_actual_complaints_solved,
+                },
+                'team_achievement': tt.team_overall_achievement,
+            })
+
         periods = self.env['kpi.target.period'].search([], order='date_from desc')
         return {
             'rows': rows,
+            'team_rows': team_rows,
             'kpi_types': kpi_types,
             'periods': [{'id': p.id, 'name': p.name} for p in periods],
         }
@@ -276,8 +347,9 @@ class KpiTarget(models.Model):
             target.write({field_name: float(value)})
             return {
                 'success': True,
-                'actual': getattr(target, f'actual_{kpi_key}'),
-                'achievement': getattr(target, f'achievement_{kpi_key}'),
+                'actual': getattr(target, f'actual_{kpi_key}', 0.0),
+                'achievement': getattr(target, f'achievement_{kpi_key}', 0.0),
+                'overall': target.overall_achievement,
             }
         except Exception as e:
             return {'success': False, 'error': str(e)}
