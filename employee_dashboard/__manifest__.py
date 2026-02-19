@@ -6,12 +6,13 @@
     "author": "Generated",
     "license": "LGPL-3",
     "depends": ["hr", "hr_timesheet"],
-    "data": [ 
+    "data": [
         'security/security.xml',
         'data/visit_sequence.xml',
         'security/ir.model.access.csv',
+        'views/hr_employee.xml',
         'views/visit_views.xml',
-        'views/pjp_model_views.xml',  
+        'views/pjp_model_views.xml',
         'views/sale_order.xml',
         "views/employee_client_action_views.xml",
     ],
