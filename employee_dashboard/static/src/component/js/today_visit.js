@@ -87,11 +87,21 @@ export class TodayVisit extends Component {
             visitCommentsForm: {
                 comments: "",
             },
+
+            // Today's KPI tracking
+            todayKpi: null,            // { targetVisits, targetOrders, actualVisits, actualOrders }
+            kpiLoading: false,
+
+            // Beat switch history
+            beatSwitchHistory: [],
+            showSwitchHistoryModal: false,
         });
 
         onWillStart(async () => {
             await this.loadTodayBeats();
             await this.checkDayStatus();
+            await this.loadTodayKpi();
+            await this.loadBeatSwitchHistory();
         });
     }
 
@@ -130,19 +140,19 @@ export class TodayVisit extends Component {
                     ["employee_id", "=", employeeId],
                     ["beat_date", "=", today]
                 ],
-                ["id", "name", "beat_number", "beat_date", "status"]
+                ["id", "name", "beat_number", "beat_date", "status", "swapped_from_beat_id", "swapped_to_beat_id"]
             );
 
             for (const beat of beats) {
                 const beatLines = await this.orm.searchRead(
                     "beat.line",
                     [["beat_id", "=", beat.id]],
-                    ["id", "partner_id", "partner_phone", "partner_mobile", "sequence"],
+                    ["id", "partner_id", "partner_phone", "partner_mobile", "partner_email", "partner_street", "sequence"],
                     { order: "sequence asc" }
                 );
                 beat.beatLines = beatLines;
                 beat.customerCount = beatLines.length;
-                
+
                 for (const line of beatLines) {
                     const visits = await this.orm.searchRead(
                         "visit.model",
@@ -1031,6 +1041,7 @@ export class TodayVisit extends Component {
 
             this.closeQuickOrder();
             await this.loadTodayBeats();
+            await this.loadTodayKpi();
 
             if (this.state.activeVisit) {
                 await this.loadCustomerSummary(this.state.activeVisit.partner_id[0]);
@@ -1408,8 +1419,9 @@ export class TodayVisit extends Component {
             this.state.currentBeatLine = null;
             this.state.customerSummary = null;
             this.closeEndVisitModal();
-            
+
             await this.loadTodayBeats();
+            await this.loadTodayKpi();
         } catch (error) {
             console.error("Error ending visit:", error);
             this.notification.add("Failed to end visit", { type: "danger" });
@@ -1488,7 +1500,7 @@ export class TodayVisit extends Component {
                 const beatLines = await this.orm.searchRead(
                     "beat.line",
                     [["beat_id", "=", beat.id]],
-                    ["id", "partner_id", "partner_phone", "partner_mobile", "sequence"],
+                    ["id", "partner_id", "partner_phone", "partner_mobile", "partner_email", "partner_street", "sequence"],
                     { order: "sequence asc" }
                 );
                 beat.beatLines = beatLines;
@@ -1587,11 +1599,12 @@ export class TodayVisit extends Component {
                     this.state.currentBeatLine = null;
                     
                     this.notification.add(
-                        `✅ Beat switched successfully! Now working on ${newBeat.beat_number} - ${newBeat.name}`, 
+                        `Beat switched successfully! Now working on ${newBeat.beat_number} - ${newBeat.name}`,
                         { type: "success" }
                     );
 
                     this.closeSwitchBeatModal();
+                    await this.loadBeatSwitchHistory();
                 } else {
                     throw new Error("Could not find the new beat after switch");
                 }
@@ -1885,16 +1898,140 @@ export class TodayVisit extends Component {
         if (!beat || !beat.status) {
             return { text: "Pending", class: "bg-secondary" };
         }
-        
+
         const statusMap = {
             draft: { text: "Draft", class: "bg-secondary" },
             pending: { text: "Pending", class: "bg-warning" },
             in_progress: { text: "In Progress", class: "bg-primary" },
-            completed: { text: "Completed", class: "bg-success bg-opacity-50" },  
-            swapped: { text: "Switched", class: "bg-info bg-opacity-50" },  
+            completed: { text: "Completed", class: "bg-success bg-opacity-50" },
+            swapped: { text: "Switched", class: "bg-info bg-opacity-50" },
         };
-        
+
         return statusMap[beat.status] || { text: beat.status, class: "bg-secondary" };
+    }
+
+    // ==================== TODAY'S KPI TRACKING ====================
+
+    async loadTodayKpi() {
+        const employeeId = this.getEmployeeId();
+        if (!employeeId) return;
+
+        this.state.kpiLoading = true;
+        try {
+            const today = new Date().toISOString().slice(0, 10);
+            const todayStart = today + ' 00:00:00';
+            const todayEnd = today + ' 23:59:59';
+
+            // Today's completed visits
+            const completedVisits = await this.orm.searchRead(
+                "visit.model",
+                [
+                    ["employee_id", "=", employeeId],
+                    ["status", "=", "completed"],
+                    ["actual_start_time", ">=", todayStart],
+                    ["actual_start_time", "<=", todayEnd],
+                ],
+                ["id"]
+            );
+
+            // Today's confirmed/done sale orders (get employee's user_id first)
+            let actualOrdersToday = 0;
+            try {
+                const [emp] = await this.orm.searchRead(
+                    "hr.employee",
+                    [["id", "=", employeeId]],
+                    ["user_id"]
+                );
+                if (emp && emp.user_id) {
+                    const orders = await this.orm.searchRead(
+                        "sale.order",
+                        [
+                            ["user_id", "=", emp.user_id[0]],
+                            ["date_order", ">=", todayStart],
+                            ["date_order", "<=", todayEnd],
+                        ],
+                        ["id", "state"]
+                    );
+                    actualOrdersToday = orders.filter(o => o.state === 'sale' || o.state === 'done').length;
+                }
+            } catch (e) {
+                console.warn("Could not load today's orders for KPI:", e);
+            }
+
+            // Load period KPI targets — find active period containing today
+            let targetVisits = 0;
+            let targetOrders = 0;
+            let periodActualVisits = 0;
+            let periodActualOrders = 0;
+            try {
+                const kpiTargets = await this.orm.searchRead(
+                    "kpi.target",
+                    [
+                        ["employee_id", "=", employeeId],
+                    ],
+                    ["id", "target_visits", "target_orders", "actual_visits", "actual_orders", "period_id"],
+                    { order: "id desc", limit: 1 }
+                );
+                if (kpiTargets.length > 0) {
+                    targetVisits = kpiTargets[0].target_visits || 0;
+                    targetOrders = kpiTargets[0].target_orders || 0;
+                    periodActualVisits = kpiTargets[0].actual_visits || 0;
+                    periodActualOrders = kpiTargets[0].actual_orders || 0;
+                }
+            } catch (e) {
+                console.warn("Could not load KPI targets:", e);
+            }
+
+            const actualVisitsToday = completedVisits.length;
+
+            this.state.todayKpi = {
+                // Today's actual (just today)
+                actualVisitsToday: actualVisitsToday,
+                actualOrdersToday: actualOrdersToday,
+                // Period target and actual
+                targetVisits: targetVisits,
+                targetOrders: targetOrders,
+                periodActualVisits: periodActualVisits,
+                periodActualOrders: periodActualOrders,
+                // Remaining from period target
+                remainingVisits: Math.max(0, targetVisits - periodActualVisits),
+                remainingOrders: Math.max(0, targetOrders - periodActualOrders),
+                // Percentage
+                visitPct: targetVisits > 0 ? Math.min(100, Math.round((periodActualVisits / targetVisits) * 100)) : 0,
+                orderPct: targetOrders > 0 ? Math.min(100, Math.round((periodActualOrders / targetOrders) * 100)) : 0,
+            };
+        } catch (error) {
+            console.error("Error loading today's KPI:", error);
+        } finally {
+            this.state.kpiLoading = false;
+        }
+    }
+
+    // ==================== BEAT SWITCH HISTORY ====================
+
+    async loadBeatSwitchHistory() {
+        const employeeId = this.getEmployeeId();
+        if (!employeeId) return;
+        try {
+            const today = new Date().toISOString().slice(0, 10);
+            const history = await this.orm.call(
+                "beat.switch.history",
+                "get_history_for_employee",
+                [employeeId, today]
+            );
+            this.state.beatSwitchHistory = history || [];
+        } catch (error) {
+            console.error("Error loading beat switch history:", error);
+            this.state.beatSwitchHistory = [];
+        }
+    }
+
+    openSwitchHistoryModal() {
+        this.state.showSwitchHistoryModal = true;
+    }
+
+    closeSwitchHistoryModal() {
+        this.state.showSwitchHistoryModal = false;
     }
 }
 

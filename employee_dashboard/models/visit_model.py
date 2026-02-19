@@ -91,7 +91,32 @@ class VisitModel(models.Model):
     def create(self, vals):
         if vals.get('name', 'New') == 'New':
             vals['name'] = self.env['ir.sequence'].next_by_code('visit.model') or 'New'
-        return super(VisitModel, self).create(vals)
+        record = super(VisitModel, self).create(vals)
+        # Trigger KPI recompute when visit is created as completed
+        if vals.get('status') == 'completed':
+            record._trigger_kpi_recompute()
+        return record
+
+    def write(self, vals):
+        result = super(VisitModel, self).write(vals)
+        # Trigger KPI recompute when status changes to completed
+        if vals.get('status') == 'completed':
+            self._trigger_kpi_recompute()
+        return result
+
+    def _trigger_kpi_recompute(self):
+        """Invalidate stored KPI actuals so they get recomputed on next access."""
+        if 'kpi.target' not in self.env:
+            return
+        for record in self:
+            if not record.employee_id:
+                continue
+            kpi_targets = self.env['kpi.target'].search([
+                ('employee_id', '=', record.employee_id.id),
+            ])
+            if kpi_targets:
+                kpi_targets._compute_actuals()
+                kpi_targets._compute_achievements()
 
     @api.depends('actual_start_time', 'actual_end_time')
     def _compute_duration(self):
