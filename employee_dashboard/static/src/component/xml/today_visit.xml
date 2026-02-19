@@ -1120,8 +1120,11 @@
                                 <strong>Customer:</strong> <t t-esc="state.currentBeatLine?.partner_id[1]"/>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label fw-bold">Store Image (Optional)</label>
+                                <label class="form-label fw-bold">Store Image <span class="text-danger">*</span></label>
                                 <input type="file" class="form-control" accept="image/*" t-on-change="(ev) => this.handleImageUpload(ev)"/>
+                                <t t-if="state.startVisitForm.storeImageName">
+                                    <small class="text-success"><i class="fa fa-check me-1"></i><t t-esc="state.startVisitForm.storeImageName"/></small>
+                                </t>
                             </div>
                         </div>
                         <div class="modal-footer">
