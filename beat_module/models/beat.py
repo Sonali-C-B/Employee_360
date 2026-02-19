@@ -5,6 +5,43 @@ import logging
 _logger = logging.getLogger(__name__)
 
 
+class BeatSwitchHistory(models.Model):
+    _name = 'beat.switch.history'
+    _description = 'Beat Switch History'
+    _order = 'switch_time desc'
+
+    employee_id = fields.Many2one('hr.employee', string='Executive', required=True, index=True)
+    switch_date = fields.Date(string='Switch Date', required=True)
+    switch_time = fields.Datetime(string='Switch Time', required=True)
+    start_beat_id = fields.Many2one('beat.module', string='Start Beat', required=True)
+    switched_beat_id = fields.Many2one('beat.module', string='Switched To Beat', required=True)
+    reason = fields.Text(string='Reason for Switch', required=True)
+
+    @api.model
+    def get_history_for_employee(self, employee_id, date=None):
+        """Return beat switch history for an employee on a given date (default: today)."""
+        if not date:
+            date = fields.Date.today()
+        records = self.search([
+            ('employee_id', '=', employee_id),
+            ('switch_date', '=', date),
+        ], order='switch_time desc')
+        result = []
+        for r in records:
+            result.append({
+                'id': r.id,
+                'employee_name': r.employee_id.name,
+                'switch_date': str(r.switch_date),
+                'switch_time': str(r.switch_time),
+                'start_beat_number': r.start_beat_id.beat_number,
+                'start_beat_name': r.start_beat_id.name,
+                'switched_beat_number': r.switched_beat_id.beat_number,
+                'switched_beat_name': r.switched_beat_id.name,
+                'reason': r.reason,
+            })
+        return result
+
+
 class BeatModule(models.Model):
     _name = 'beat.module'
     _description = 'Beat Module'
@@ -195,7 +232,17 @@ class BeatModule(models.Model):
             'swapped_from_beat_id': self.id,
             'beat_date': today_date,
         })
-        
+
+        # Record the switch in beat switch history
+        self.env['beat.switch.history'].create({
+            'employee_id': self.employee_id.id,
+            'switch_date': fields.Date.today(),
+            'switch_time': fields.Datetime.now(),
+            'start_beat_id': self.id,
+            'switched_beat_id': new_beat.id,
+            'reason': reason,
+        })
+
         return {
             'success': True,
             'message': f'Beat successfully swapped and started: {new_beat.beat_number}',
@@ -228,6 +275,12 @@ class BeatLine(models.Model):
     partner_email = fields.Char(
         string='Email',
         related='partner_id.email',
+        readonly=True,
+        store=True
+    )
+    partner_street = fields.Char(
+        string='Address',
+        related='partner_id.street',
         readonly=True,
         store=True
     )

@@ -34,13 +34,23 @@
                         </button>
                         
                         <t t-if="state.beatStarted">
-                            <button class="btn btn-primary" 
+                            <button class="btn btn-primary"
                                     t-on-click="() => this.openSwitchBeatSelection()"
                                     t-att-disabled="state.activeVisit">
                                 <i class="fa fa-exchange me-1"></i> Switch Beat
                             </button>
                             <button class="btn btn-primary" t-on-click="() => this.openEndBeatModal()">
                                 <i class="fa fa-stop-circle me-1"></i> End Beat
+                            </button>
+                        </t>
+                        <t t-if="state.beatSwitchHistory &amp;&amp; state.beatSwitchHistory.length > 0">
+                            <button class="btn btn-outline-secondary btn-sm"
+                                    t-on-click="() => this.openSwitchHistoryModal()"
+                                    title="View beat switch history">
+                                <i class="fa fa-history me-1"></i> Switch History
+                                <span class="badge bg-warning text-dark ms-1">
+                                    <t t-esc="state.beatSwitchHistory.length"/>
+                                </span>
                             </button>
                         </t>
                     </t>
@@ -159,6 +169,113 @@
                  END CUSTOMER SUMMARY SECTION
             ================================================================ -->
 
+            <!-- ==================== KPI SUMMARY SECTION ==================== -->
+            <t t-if="state.todayKpi">
+                <div class="mb-3" style="flex-shrink: 0;">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                            <h6 class="mb-0 text-muted">
+                                <i class="fa fa-bar-chart me-1 text-primary"></i>
+                                <strong>Today's Performance (Period Target)</strong>
+                            </h6>
+                        </div>
+                        <div class="card-body py-2">
+                            <div class="row g-2">
+                                <!-- Visits KPI -->
+                                <div class="col-6 col-md-3">
+                                    <div class="card bg-light border-0 h-100">
+                                        <div class="card-body text-center py-2">
+                                            <i class="fa fa-calendar-check-o text-info mb-1"></i>
+                                            <div class="small text-muted mb-1">Visits Today</div>
+                                            <h5 class="mb-0 text-info">
+                                                <t t-esc="state.todayKpi.actualVisitsToday"/>
+                                            </h5>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Orders Today -->
+                                <div class="col-6 col-md-3">
+                                    <div class="card bg-light border-0 h-100">
+                                        <div class="card-body text-center py-2">
+                                            <i class="fa fa-shopping-cart text-success mb-1"></i>
+                                            <div class="small text-muted mb-1">Orders Today</div>
+                                            <h5 class="mb-0 text-success">
+                                                <t t-esc="state.todayKpi.actualOrdersToday"/>
+                                            </h5>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Visits Period KPI -->
+                                <div class="col-6 col-md-3">
+                                    <div class="card bg-light border-0 h-100">
+                                        <div class="card-body py-2">
+                                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                                <small class="text-muted">Visit Target</small>
+                                                <span class="badge bg-primary" style="font-size:0.7rem;">
+                                                    <t t-esc="state.todayKpi.visitPct"/>%
+                                                </span>
+                                            </div>
+                                            <div class="d-flex gap-2 text-center">
+                                                <div class="flex-fill">
+                                                    <div class="small text-muted">Target</div>
+                                                    <strong class="text-dark"><t t-esc="state.todayKpi.targetVisits"/></strong>
+                                                </div>
+                                                <div class="flex-fill">
+                                                    <div class="small text-muted">Actual</div>
+                                                    <strong class="text-success"><t t-esc="state.todayKpi.periodActualVisits"/></strong>
+                                                </div>
+                                                <div class="flex-fill">
+                                                    <div class="small text-muted">Remaining</div>
+                                                    <strong class="text-warning"><t t-esc="state.todayKpi.remainingVisits"/></strong>
+                                                </div>
+                                            </div>
+                                            <div class="progress mt-1" style="height: 4px;">
+                                                <div class="progress-bar bg-primary"
+                                                     t-att-style="'width:' + state.todayKpi.visitPct + '%'">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Orders Period KPI -->
+                                <div class="col-6 col-md-3">
+                                    <div class="card bg-light border-0 h-100">
+                                        <div class="card-body py-2">
+                                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                                <small class="text-muted">Order Target</small>
+                                                <span class="badge bg-success" style="font-size:0.7rem;">
+                                                    <t t-esc="state.todayKpi.orderPct"/>%
+                                                </span>
+                                            </div>
+                                            <div class="d-flex gap-2 text-center">
+                                                <div class="flex-fill">
+                                                    <div class="small text-muted">Target</div>
+                                                    <strong class="text-dark"><t t-esc="state.todayKpi.targetOrders"/></strong>
+                                                </div>
+                                                <div class="flex-fill">
+                                                    <div class="small text-muted">Actual</div>
+                                                    <strong class="text-success"><t t-esc="state.todayKpi.periodActualOrders"/></strong>
+                                                </div>
+                                                <div class="flex-fill">
+                                                    <div class="small text-muted">Remaining</div>
+                                                    <strong class="text-warning"><t t-esc="state.todayKpi.remainingOrders"/></strong>
+                                                </div>
+                                            </div>
+                                            <div class="progress mt-1" style="height: 4px;">
+                                                <div class="progress-bar bg-success"
+                                                     t-att-style="'width:' + state.todayKpi.orderPct + '%'">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+            <!-- ==================== END KPI SUMMARY ==================== -->
+
             <!-- No Employee Selected -->
             <div t-if="!getEmployeeId()" class="alert alert-warning">
                 <i class="fa fa-info-circle me-2"></i>
@@ -189,6 +306,17 @@
                                         <div>
                                             <i class="fa fa-map-marker me-2"></i>
                                             <strong><t t-esc="beat.beat_number"/> - <t t-esc="beat.name"/></strong>
+                                            <t t-if="beat.beat_date">
+                                                <span class="ms-2 badge bg-secondary" style="font-size:0.72rem;">
+                                                    <i class="fa fa-calendar me-1"></i>
+                                                    <t t-esc="beat.beat_date"/>
+                                                </span>
+                                            </t>
+                                            <t t-if="beat.swapped_from_beat_id">
+                                                <span class="ms-1 badge bg-warning text-dark" style="font-size:0.72rem;">
+                                                    <i class="fa fa-exchange me-1"></i> Switched
+                                                </span>
+                                            </t>
                                         </div>
                                         <div class="d-flex gap-2 align-items-center">
                                             <span class="badge bg-primary">
@@ -198,7 +326,7 @@
                                                 Progress: <t t-esc="getBeatProgress(beat)"/>
                                             </span>
                                             <t t-if="!state.beatStarted || state.selectedBeat?.id !== beat.id">
-                                                <button class="btn btn-sm btn-primary" 
+                                                <button class="btn btn-sm btn-primary"
                                                         t-on-click="() => this.openStartBeatModal(beat)"
                                                         t-att-disabled="!state.dayStarted || state.beatStarted">
                                                     <i class="fa fa-play me-1"></i> Start Beat
@@ -223,6 +351,8 @@
                                                             <th style="width: 50px;">#</th>
                                                             <th>Customer Name</th>
                                                             <th>Phone</th>
+                                                            <th>Email</th>
+                                                            <th>Address</th>
                                                             <th>Status</th>
                                                             <th style="width: 150px;">Action</th>
                                                         </tr>
@@ -238,6 +368,20 @@
                                                                 <td>
                                                                     <i class="fa fa-phone me-1"></i>
                                                                     <t t-esc="line.partner_phone || line.partner_mobile || '-'"/>
+                                                                </td>
+                                                                <td>
+                                                                    <t t-if="line.partner_email">
+                                                                        <i class="fa fa-envelope me-1 text-muted"></i>
+                                                                        <t t-esc="line.partner_email"/>
+                                                                    </t>
+                                                                    <t t-else=""><span class="text-muted">-</span></t>
+                                                                </td>
+                                                                <td>
+                                                                    <t t-if="line.partner_street">
+                                                                        <i class="fa fa-map-marker me-1 text-muted"></i>
+                                                                        <t t-esc="line.partner_street"/>
+                                                                    </t>
+                                                                    <t t-else=""><span class="text-muted">-</span></t>
                                                                 </td>
                                                                 <td>
                                                                     <t t-set="visitStatus" t-value="getCustomerVisitStatus(line)"/>
@@ -1195,6 +1339,91 @@
                             <button type="button" class="btn btn-primary" t-on-click="() => this.closeEndBeatModal()">Cancel</button>
                             <button type="button" class="btn btn-primary" t-on-click="() => this.saveEndBeat()">
                                 <i class="fa fa-stop-circle me-1"></i> End Beat
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <!-- ==================== SWITCH HISTORY MODAL ==================== -->
+        <t t-if="state.showSwitchHistoryModal">
+            <div class="modal-backdrop fade show"></div>
+            <div class="modal fade show d-block" tabindex="-1">
+                <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                    <div class="modal-content" style="max-height: 90vh;">
+                        <div class="modal-header bg-primary text-white">
+                            <h5 class="modal-title">
+                                <i class="fa fa-history me-2"></i> Beat Switch History - Today
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white"
+                                    t-on-click="() => this.closeSwitchHistoryModal()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <t t-if="state.beatSwitchHistory &amp;&amp; state.beatSwitchHistory.length > 0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width: 50px;">#</th>
+                                                <th>Executive</th>
+                                                <th>Date</th>
+                                                <th>Switch Time</th>
+                                                <th>Start Beat</th>
+                                                <th>Switched To Beat</th>
+                                                <th>Reason</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="state.beatSwitchHistory" t-as="row" t-key="row.id">
+                                                <tr>
+                                                    <td><t t-esc="row_index + 1"/></td>
+                                                    <td>
+                                                        <i class="fa fa-user me-1 text-primary"></i>
+                                                        <strong><t t-esc="row.employee_name"/></strong>
+                                                    </td>
+                                                    <td>
+                                                        <i class="fa fa-calendar me-1"></i>
+                                                        <t t-esc="row.switch_date"/>
+                                                    </td>
+                                                    <td>
+                                                        <i class="fa fa-clock-o me-1"></i>
+                                                        <t t-esc="formatDateTime(row.switch_time)"/>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-secondary">
+                                                            <t t-esc="row.start_beat_number"/>
+                                                        </span>
+                                                        <t t-esc="' - ' + row.start_beat_name"/>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-primary">
+                                                            <t t-esc="row.switched_beat_number"/>
+                                                        </span>
+                                                        <t t-esc="' - ' + row.switched_beat_name"/>
+                                                    </td>
+                                                    <td>
+                                                        <span class="text-muted" style="font-size:0.9rem;">
+                                                            <t t-esc="row.reason"/>
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="alert alert-info text-center">
+                                    <i class="fa fa-info-circle fa-2x mb-2 d-block"></i>
+                                    <strong>No beat switches recorded today</strong>
+                                </div>
+                            </t>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-primary"
+                                    t-on-click="() => this.closeSwitchHistoryModal()">
+                                Close
                             </button>
                         </div>
                     </div>
