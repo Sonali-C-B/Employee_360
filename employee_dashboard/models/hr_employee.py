@@ -9,7 +9,11 @@ _logger = logging.getLogger(__name__)
 
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
-    
+
+    joining_date = fields.Date(string='Joining Date')
+    relieving_date = fields.Date(string='Relieving Date')
+    pan_number = fields.Char(string='PAN Number')
+    aadhar_number = fields.Char(string='Aadhar Number')
 
     def _get_user_timezone(self):
         """Get user's timezone or default to UTC"""
