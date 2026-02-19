@@ -1147,13 +1147,23 @@
                         </div>
                         <div class="modal-body">
                             <div class="mb-3">
+                                <label class="form-label fw-bold">Store Image <span class="text-danger">*</span></label>
+                                <input type="file" class="form-control" accept="image/*" t-on-change="(ev) => this.handleEndVisitImageUpload(ev)"/>
+                                <t t-if="state.endVisitForm.storeImageName">
+                                    <small class="text-success"><i class="fa fa-check me-1"></i><t t-esc="state.endVisitForm.storeImageName"/></small>
+                                </t>
+                                <t t-else="">
+                                    <small class="text-muted">Upload a store image to complete the visit</small>
+                                </t>
+                            </div>
+                            <div class="mb-3">
                                 <label class="form-label fw-bold">Visit Comments</label>
                                 <textarea class="form-control" rows="3" t-model="state.endVisitForm.comments"
                                           placeholder="Add any additional notes about this visit..."></textarea>
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-primary" t-on-click="() => this.closeEndVisitModal()">Cancel</button>
+                            <button type="button" class="btn btn-secondary" t-on-click="() => this.closeEndVisitModal()">Cancel</button>
                             <button type="button" class="btn btn-primary" t-on-click="() => this.saveEndVisit()">
                                 <i class="fa fa-stop me-1"></i> End Visit
                             </button>

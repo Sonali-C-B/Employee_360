@@ -289,7 +289,7 @@ export class PJPList extends Component {
     
     onBeatDragStart(ev, beat) {
         this.state.draggedBeat = beat;
-        ev.dataTransfer.effectAllowed = "move";
+        ev.dataTransfer.effectAllowed = "copy";
         ev.dataTransfer.setData("text/plain", JSON.stringify({
             id: beat.id,
             name: beat.name,
@@ -310,7 +310,7 @@ export class PJPList extends Component {
         ev.preventDefault();
         ev.stopPropagation();
         if (dateData.isCurrentMonth) {
-            ev.dataTransfer.dropEffect = "move";
+            ev.dataTransfer.dropEffect = "copy";
         } else {
             ev.dataTransfer.dropEffect = "none";
         }
@@ -355,18 +355,16 @@ export class PJPList extends Component {
         }
 
         try {
-            await this.orm.write("beat.module", [beat.id], {
-                beat_date: dateData.fullDate,
-            });
+            const result = await this.orm.call("beat.module", "copy_to_date", [[beat.id], dateData.fullDate]);
 
-            this.notification.add(`Beat ${beat.beat_number} assigned to ${dateData.fullDate}`, {
+            this.notification.add(`New beat ${result.beat_number} created for ${dateData.fullDate}`, {
                 type: "success",
             });
 
             await this.loadCalendarData();
         } catch (error) {
-            console.error("Error assigning beat:", error);
-            this.notification.add("Failed to assign beat: " + error.message, { type: "danger" });
+            console.error("Error creating beat:", error);
+            this.notification.add("Failed to create beat: " + (error.message || error), { type: "danger" });
         } finally {
             this.state.draggedBeat = null;
         }
