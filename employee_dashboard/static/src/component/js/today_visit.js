@@ -1315,6 +1315,11 @@ export class TodayVisit extends Component {
             return;
         }
 
+        if (!this.state.startVisitForm.storeImage) {
+            this.notification.add("Store Image is required to start a visit", { type: "warning" });
+            return;
+        }
+
         try {
             const employeeId = this.getEmployeeId();
             const now = new Date();
