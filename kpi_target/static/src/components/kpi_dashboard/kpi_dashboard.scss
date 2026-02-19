@@ -3,9 +3,10 @@
 .kpi-dashboard {
     padding: 20px;
     background: #f8f9fa;
-    min-height: 100vh;
+    height: 100%;
     overflow-y: auto;
     overflow-x: hidden;
+    box-sizing: border-box;
 
     // ── Header ──────────────────────────────────────────────────────────────
     .kpi-dashboard-header {

@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     
     <t t-name="employee_dashboard.TodayVisit">
-        <div style="flex: 1; display: flex; flex-direction: column; overflow-y: auto; height: 100%;">
+        <div class="o_today_visit_wrap" style="display: flex; flex-direction: column; min-height: 0; width: 100%;">
             
             <!-- Header Section -->
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="flex-shrink: 0;">
@@ -296,7 +296,7 @@
             </div>
 
             <!-- Beats List -->
-            <div t-else="" style="flex: 1; overflow-y: auto; overflow-x: hidden;">
+            <div t-else="" style="overflow-y: auto; overflow-x: hidden; max-height: calc(100vh - 340px); padding-bottom: 16px;">
                 <div class="row g-3">
                     <t t-foreach="state.beats" t-as="beat" t-key="beat.id">
                         <t t-if="!state.beatStarted || state.selectedBeat?.id === beat.id">

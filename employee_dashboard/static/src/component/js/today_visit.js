@@ -1922,7 +1922,7 @@ export class TodayVisit extends Component {
             const todayStart = today + ' 00:00:00';
             const todayEnd = today + ' 23:59:59';
 
-            // Today's completed visits
+            // Today's completed visits (live count)
             const completedVisits = await this.orm.searchRead(
                 "visit.model",
                 [
@@ -1934,7 +1934,8 @@ export class TodayVisit extends Component {
                 ["id"]
             );
 
-            // Today's confirmed/done sale orders (get employee's user_id first)
+            // Get employee's user_id once for order queries
+            let empUserId = false;
             let actualOrdersToday = 0;
             try {
                 const [emp] = await this.orm.searchRead(
@@ -1943,22 +1944,24 @@ export class TodayVisit extends Component {
                     ["user_id"]
                 );
                 if (emp && emp.user_id) {
+                    empUserId = emp.user_id[0];
                     const orders = await this.orm.searchRead(
                         "sale.order",
                         [
-                            ["user_id", "=", emp.user_id[0]],
+                            ["user_id", "=", empUserId],
                             ["date_order", ">=", todayStart],
                             ["date_order", "<=", todayEnd],
+                            ["state", "in", ["sale", "done"]],
                         ],
-                        ["id", "state"]
+                        ["id"]
                     );
-                    actualOrdersToday = orders.filter(o => o.state === 'sale' || o.state === 'done').length;
+                    actualOrdersToday = orders.length;
                 }
             } catch (e) {
                 console.warn("Could not load today's orders for KPI:", e);
             }
 
-            // Load period KPI targets — find active period containing today
+            // Load KPI targets — get targets and period for live actuals computation
             let targetVisits = 0;
             let targetOrders = 0;
             let periodActualVisits = 0;
@@ -1966,17 +1969,58 @@ export class TodayVisit extends Component {
             try {
                 const kpiTargets = await this.orm.searchRead(
                     "kpi.target",
-                    [
-                        ["employee_id", "=", employeeId],
-                    ],
-                    ["id", "target_visits", "target_orders", "actual_visits", "actual_orders", "period_id"],
+                    [["employee_id", "=", employeeId]],
+                    ["id", "target_visits", "target_orders", "period_id"],
                     { order: "id desc", limit: 1 }
                 );
                 if (kpiTargets.length > 0) {
                     targetVisits = kpiTargets[0].target_visits || 0;
                     targetOrders = kpiTargets[0].target_orders || 0;
-                    periodActualVisits = kpiTargets[0].actual_visits || 0;
-                    periodActualOrders = kpiTargets[0].actual_orders || 0;
+
+                    // Compute period actuals LIVE from visit.model and sale.order
+                    // so they always reflect real-time data after activities are performed
+                    if (kpiTargets[0].period_id) {
+                        const periodId = Array.isArray(kpiTargets[0].period_id)
+                            ? kpiTargets[0].period_id[0]
+                            : kpiTargets[0].period_id;
+                        const periods = await this.orm.searchRead(
+                            "kpi.target.period",
+                            [["id", "=", periodId]],
+                            ["date_from", "date_to"]
+                        );
+                        if (periods.length > 0 && periods[0].date_from && periods[0].date_to) {
+                            const periodFrom = periods[0].date_from + ' 00:00:00';
+                            const periodTo = periods[0].date_to + ' 23:59:59';
+
+                            // Live count: completed visits in the period
+                            const periodVisits = await this.orm.searchRead(
+                                "visit.model",
+                                [
+                                    ["employee_id", "=", employeeId],
+                                    ["status", "=", "completed"],
+                                    ["actual_start_time", ">=", periodFrom],
+                                    ["actual_start_time", "<=", periodTo],
+                                ],
+                                ["id"]
+                            );
+                            periodActualVisits = periodVisits.length;
+
+                            // Live count: confirmed sale orders in the period
+                            if (empUserId) {
+                                const periodOrders = await this.orm.searchRead(
+                                    "sale.order",
+                                    [
+                                        ["user_id", "=", empUserId],
+                                        ["date_order", ">=", periodFrom],
+                                        ["date_order", "<=", periodTo],
+                                        ["state", "in", ["sale", "done"]],
+                                    ],
+                                    ["id"]
+                                );
+                                periodActualOrders = periodOrders.length;
+                            }
+                        }
+                    }
                 }
             } catch (e) {
                 console.warn("Could not load KPI targets:", e);
@@ -1988,7 +2032,7 @@ export class TodayVisit extends Component {
                 // Today's actual (just today)
                 actualVisitsToday: actualVisitsToday,
                 actualOrdersToday: actualOrdersToday,
-                // Period target and actual
+                // Period target and live actual
                 targetVisits: targetVisits,
                 targetOrders: targetOrders,
                 periodActualVisits: periodActualVisits,
