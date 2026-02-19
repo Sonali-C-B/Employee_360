@@ -134,6 +134,27 @@ class BeatModule(models.Model):
             return True
         return False
         
+    def copy_to_date(self, target_date):
+        """Create a new beat by copying this beat to a different date.
+
+        Used by drag-and-drop in the PJP calendar so dragging creates a new beat
+        instead of moving the existing one.
+        """
+        self.ensure_one()
+        new_beat = self.copy({
+            'beat_date': target_date,
+            'status': 'pending',
+            'swap_reason': False,
+            'swapped_date': False,
+            'swapped_to_beat_id': False,
+            'swapped_from_beat_id': False,
+        })
+        return {
+            'id': new_beat.id,
+            'beat_number': new_beat.beat_number,
+            'name': new_beat.name,
+        }
+
     def action_swap_beat(self, new_beat_id, reason):
         self.ensure_one()
 

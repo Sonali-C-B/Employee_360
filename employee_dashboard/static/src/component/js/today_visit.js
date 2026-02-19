@@ -71,6 +71,8 @@ export class TodayVisit extends Component {
             
             endVisitForm: {
                 comments: "",
+                storeImage: null,
+                storeImageName: "",
             },
             
             endDayForm: {
@@ -1377,10 +1379,29 @@ export class TodayVisit extends Component {
         this.state.showEndVisitModal = false;
         this.state.endVisitForm = {
             comments: "",
+            storeImage: null,
+            storeImageName: "",
         };
     }
 
+    handleEndVisitImageUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            this.state.endVisitForm.storeImage = e.target.result.split(",")[1];
+            this.state.endVisitForm.storeImageName = file.name;
+        };
+        reader.readAsDataURL(file);
+    }
+
     async saveEndVisit() {
+        if (!this.state.endVisitForm.storeImage) {
+            this.notification.add("Store Image is required to end a visit. Please upload a store image.", { type: "danger" });
+            return;
+        }
+
         try {
             const now = new Date();
             const formattedNow = this.formatDateTimeForOdoo(now);
@@ -1389,6 +1410,8 @@ export class TodayVisit extends Component {
                 actual_end_time: formattedNow,
                 status: "completed",
                 is_productive: true,
+                store_image: this.state.endVisitForm.storeImage,
+                store_image_filename: this.state.endVisitForm.storeImageName,
             };
 
             if (this.state.endVisitForm.comments) {
