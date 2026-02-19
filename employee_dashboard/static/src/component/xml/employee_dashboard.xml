@@ -1,6 +1,6 @@
 <templates xml:space="preserve">
     <t t-name="employee_dashboard.EmployeeComponent">
-        <div class="p-3" style="height: 100vh; display: flex; flex-direction: column; overflow-y: auto;">
+        <div class="p-3" style="display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden;">
             
             <!-- Manager: Employee Selection Dropdown -->
             <div class="mb-3" style="flex-shrink: 0;" t-if="state.isManager">
@@ -91,7 +91,7 @@
 
             <!-- Today Visit Tab - ONLY pass employeeId -->
             <t t-if="state.activeTab === 'todayvisit'">
-                <div class="mt-3" t-if="state.selectedEmployee">
+                <div class="mt-3" style="display: flex; flex-direction: column; min-height: 0;" t-if="state.selectedEmployee">
                     <TodayVisit t-props="{ employeeId: state.selectedEmployee }" t-key="state.selectedEmployee"/>
                 </div>
                 <div class="mt-3 alert alert-info" t-else="">

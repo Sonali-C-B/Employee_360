@@ -250,6 +250,40 @@ class KpiTarget(models.Model):
     # OWL Dashboard RPC methods
     # ──────────────────────────────────────────────────────────────────────────
 
+    def _get_live_actuals(self, employee, period):
+        """Compute visits and orders actuals live from source records.
+
+        This ensures the dashboard always reflects real-time data even when
+        stored computed fields haven't been invalidated yet (e.g. after a
+        visit is completed or a new sale order is placed).
+        """
+        sys_visits = 0.0
+        sys_orders = 0.0
+        if employee and period and period.date_from and period.date_to:
+            date_from = str(period.date_from) + ' 00:00:00'
+            date_to = str(period.date_to) + ' 23:59:59'
+            if 'visit.model' in self.env:
+                try:
+                    sys_visits = float(self.env['visit.model'].search_count([
+                        ('employee_id', '=', employee.id),
+                        ('status', '=', 'completed'),
+                        ('actual_start_time', '>=', date_from),
+                        ('actual_start_time', '<=', date_to),
+                    ]))
+                except Exception:
+                    pass
+            if 'sale.order' in self.env and employee.user_id:
+                try:
+                    sys_orders = float(self.env['sale.order'].search_count([
+                        ('user_id', '=', employee.user_id.id),
+                        ('date_order', '>=', date_from),
+                        ('date_order', '<=', date_to),
+                        ('state', 'in', ['sale', 'done']),
+                    ]))
+                except Exception:
+                    pass
+        return sys_visits, sys_orders
+
     @api.model
     def get_kpi_dashboard_data(self, period_id=None):
         """Return dashboard data for both individual and team targets."""
@@ -266,6 +300,20 @@ class KpiTarget(models.Model):
 
         rows = []
         for target in targets:
+            # Compute visits and orders live so the dashboard always shows
+            # up-to-date actuals regardless of stored-field recompute state.
+            live_visits, live_orders = self._get_live_actuals(
+                target.employee_id, target.period_id)
+
+            actual_visits = max(live_visits, target.actual_visits)
+            actual_orders = max(live_orders, target.actual_orders)
+            actual_new_dealers = target.actual_new_dealers
+            actual_payment = target.actual_payment_collected
+            actual_complaints = target.actual_complaints_solved
+
+            def pct(actual, target_val):
+                return round(actual / target_val * 100, 2) if target_val else 0.0
+
             rows.append({
                 'id': target.id,
                 'employee_id': target.employee_id.id,
@@ -285,18 +333,18 @@ class KpiTarget(models.Model):
                     'complaints_solved': target.target_complaints_solved,
                 },
                 'actuals': {
-                    'orders': target.actual_orders,
-                    'visits': target.actual_visits,
-                    'new_dealers': target.actual_new_dealers,
-                    'payment_collected': target.actual_payment_collected,
-                    'complaints_solved': target.actual_complaints_solved,
+                    'orders': actual_orders,
+                    'visits': actual_visits,
+                    'new_dealers': actual_new_dealers,
+                    'payment_collected': actual_payment,
+                    'complaints_solved': actual_complaints,
                 },
                 'achievements': {
-                    'orders': target.achievement_orders,
-                    'visits': target.achievement_visits,
-                    'new_dealers': target.achievement_new_dealers,
-                    'payment_collected': target.achievement_payment_collected,
-                    'complaints_solved': target.achievement_complaints_solved,
+                    'orders': pct(actual_orders, target.target_orders),
+                    'visits': pct(actual_visits, target.target_visits),
+                    'new_dealers': pct(actual_new_dealers, target.target_new_dealers),
+                    'payment_collected': pct(actual_payment, target.target_payment_collected),
+                    'complaints_solved': pct(actual_complaints, target.target_complaints_solved),
                     'overall': target.overall_achievement,
                 },
             })
