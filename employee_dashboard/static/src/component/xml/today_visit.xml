@@ -55,6 +55,20 @@
                             <div>
                                 <i class="fa fa-user me-2"></i>
                                 <strong><t t-esc="state.customerSummary.name"/></strong>
+                                <div class="mt-1" style="font-size: 0.82rem; opacity: 0.9;">
+                                    <t t-if="state.customerSummary.phone">
+                                        <span class="me-3"><i class="fa fa-phone me-1"></i><t t-esc="state.customerSummary.phone"/></span>
+                                    </t>
+                                    <t t-if="state.customerSummary.mobile">
+                                        <span class="me-3"><i class="fa fa-mobile me-1"></i><t t-esc="state.customerSummary.mobile"/></span>
+                                    </t>
+                                    <t t-if="state.customerSummary.email">
+                                        <span class="me-3"><i class="fa fa-envelope me-1"></i><t t-esc="state.customerSummary.email"/></span>
+                                    </t>
+                                    <t t-if="state.customerSummary.address">
+                                        <span><i class="fa fa-map-marker me-1"></i><t t-esc="state.customerSummary.address"/></span>
+                                    </t>
+                                </div>
                             </div>
                         </div>
                         
