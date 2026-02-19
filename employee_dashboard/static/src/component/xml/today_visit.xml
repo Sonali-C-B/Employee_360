@@ -92,58 +92,7 @@
                     </div>
                 </div>
             </div>
-            <!-- ── END DIV 1 : ACTION BUTTONS ── -->
-
-            <!-- ── DIV 1.5 : CUSTOMER DETAILS ── -->
-            <div t-if="state.activeVisit &amp;&amp; state.customerSummary" class="mb-2" style="flex-shrink: 0;">
-                <div class="card shadow-sm">
-                    <div class="card-header bg-light py-2">
-                        <strong><i class="fa fa-address-card me-2 text-primary"></i>Customer Details</strong>
-                    </div>
-                    <div class="card-body py-2">
-                        <div class="row g-2">
-                            <!-- Phone -->
-                            <div class="col-6 col-md-3" t-if="state.customerSummary.phone">
-                                <small class="text-muted d-block"><i class="fa fa-phone me-1"></i>Phone</small>
-                                <span class="fw-bold"><t t-esc="state.customerSummary.phone"/></span>
-                            </div>
-                            <!-- Mobile -->
-                            <div class="col-6 col-md-3" t-if="state.customerSummary.mobile">
-                                <small class="text-muted d-block"><i class="fa fa-mobile me-1"></i>Mobile</small>
-                                <span class="fw-bold"><t t-esc="state.customerSummary.mobile"/></span>
-                            </div>
-                            <!-- Email -->
-                            <div class="col-6 col-md-3" t-if="state.customerSummary.email">
-                                <small class="text-muted d-block"><i class="fa fa-envelope me-1"></i>Email</small>
-                                <span class="fw-bold"><t t-esc="state.customerSummary.email"/></span>
-                            </div>
-                            <!-- Company Type -->
-                            <div class="col-6 col-md-3" t-if="state.customerSummary.companyType">
-                                <small class="text-muted d-block"><i class="fa fa-building me-1"></i>Type</small>
-                                <span class="badge bg-secondary"><t t-esc="state.customerSummary.companyType"/></span>
-                            </div>
-                            <!-- Business Type / Industry -->
-                            <div class="col-6 col-md-3" t-if="state.customerSummary.businessType">
-                                <small class="text-muted d-block"><i class="fa fa-industry me-1"></i>Industry</small>
-                                <span class="fw-bold"><t t-esc="state.customerSummary.businessType"/></span>
-                            </div>
-                            <!-- Category -->
-                            <div class="col-6 col-md-3" t-if="state.customerSummary.category">
-                                <small class="text-muted d-block"><i class="fa fa-tag me-1"></i>Category</small>
-                                <span class="fw-bold"><t t-esc="state.customerSummary.category"/></span>
-                            </div>
-                            <!-- Address -->
-                            <div class="col-12 col-md-6" t-if="state.customerSummary.address">
-                                <small class="text-muted d-block"><i class="fa fa-map-marker me-1"></i>Address</small>
-                                <span class="fw-bold"><t t-esc="state.customerSummary.address"/></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!-- ── END DIV 1.5 : CUSTOMER DETAILS ── -->
-
-            <!-- ── DIV 2 : STATS — below the buttons ── -->
+         
             <div t-if="state.activeVisit &amp;&amp; state.customerSummary" class="row g-3 mb-3" style="flex-shrink: 0;">
 
                 <!-- Outstanding -->
