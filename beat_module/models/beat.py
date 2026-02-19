@@ -138,21 +138,30 @@ class BeatModule(models.Model):
         """Create a new beat by copying this beat to a different date.
 
         Used by drag-and-drop in the PJP calendar so dragging creates a new beat
-        instead of moving the existing one.
+        instead of moving the existing one. Customers (beat lines) are explicitly
+        copied so they always appear on the new beat.
         """
         self.ensure_one()
-        new_beat = self.copy({
+
+        beat_lines = [(0, 0, {
+            'partner_id': line.partner_id.id,
+            'sequence': line.sequence,
+            'notes': line.notes,
+        }) for line in self.beat_line_ids]
+
+        new_beat = self.env['beat.module'].create({
+            'name': self.name,
+            'employee_id': self.employee_id.id,
             'beat_date': target_date,
             'status': 'pending',
-            'swap_reason': False,
-            'swapped_date': False,
-            'swapped_to_beat_id': False,
-            'swapped_from_beat_id': False,
+            'beat_line_ids': beat_lines,
         })
+
         return {
             'id': new_beat.id,
             'beat_number': new_beat.beat_number,
             'name': new_beat.name,
+            'customer_count': new_beat.customer_count,
         }
 
     def action_swap_beat(self, new_beat_id, reason):

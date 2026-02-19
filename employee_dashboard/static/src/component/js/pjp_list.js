@@ -357,7 +357,10 @@ export class PJPList extends Component {
         try {
             const result = await this.orm.call("beat.module", "copy_to_date", [[beat.id], dateData.fullDate]);
 
-            this.notification.add(`New beat ${result.beat_number} created for ${dateData.fullDate}`, {
+            const customerMsg = result.customer_count
+                ? ` with ${result.customer_count} customer(s)`
+                : "";
+            this.notification.add(`New beat ${result.beat_number} created for ${dateData.fullDate}${customerMsg}`, {
                 type: "success",
             });
 
