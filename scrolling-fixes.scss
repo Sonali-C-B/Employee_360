@@ -1,0 +1,68 @@
+.scrolling-fixes {
+  /* Webkit Scrollbar Styling */
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: lightgray;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: darkgray;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: gray;
+  }
+}
+
+.today-visit-wrap {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.kpi-dashboard {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sticky-table-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: lightgray;
+}
+
+.responsive-table-container {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.modal-content {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+}
+
+.modal-header, .modal-footer {
+  flex-shrink: 0;
+}
+
+.modal-body {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.beats-list {
+  /* Style for beats list with max-height */
+  max-height: calc(100vh - 200px); /* Example calculation */
+  overflow-y: auto;
+}
+
+.kpi-table-wrapper {
+  overflow: auto;
+  min-width: 300px; /* Example minimum width */
+}
