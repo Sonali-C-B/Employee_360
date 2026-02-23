@@ -135,8 +135,7 @@ class BeatModule(models.Model):
         Swapped beats are excluded from this check to allow beat swapping.
         """
         for record in self:
-            # Skip constraint for swapped beats — they are replaced beats and
-            # can co-exist with the newly active beat on the same date.
+
             if record.status == 'swapped':
                 continue
             if record.beat_date and record.employee_id:
@@ -215,11 +214,8 @@ class BeatModule(models.Model):
         if new_beat.status == 'in_progress':
             return {'success': False, 'error': 'Selected beat is already in progress'}
 
-        # Use the current beat's date (today) so the new beat appears in today's list
         today_date = self.beat_date or fields.Date.today()
 
-        # Mark old beat as swapped first so the constraint allows the new beat
-        # to take the same date (swapped beats are excluded from the one-beat-per-day check)
         self.write({
             'status': 'swapped',
             'swap_reason': reason,
@@ -233,7 +229,6 @@ class BeatModule(models.Model):
             'beat_date': today_date,
         })
 
-        # Record the switch in beat switch history
         self.env['beat.switch.history'].create({
             'employee_id': self.employee_id.id,
             'switch_date': fields.Date.today(),

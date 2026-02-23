@@ -54,7 +54,7 @@ export class VisitList extends Component {
                 domain.push(["status", "=", this.state.filterStatus]);
             }
 
-            // Get visits
+
             const visits = await this.orm.searchRead(
                 "visit.model",
                 domain,

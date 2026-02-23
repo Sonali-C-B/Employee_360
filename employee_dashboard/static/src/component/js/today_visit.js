@@ -14,7 +14,7 @@ export class TodayVisit extends Component {
         this.state = useState({
             loading: true,
             beats: [],
-            allBeatsToday: [],  // Unfiltered beats for swap
+            allBeatsToday: [],  
             selectedBeat: null,
             showStartDayModal: false,
             showStartBeatModal: false,
@@ -34,15 +34,12 @@ export class TodayVisit extends Component {
             isProcessing: false,
             isCapturingLocation: false,
 
-            // Visit List Modal
             showVisitListModal: false,
             visitListData: [],
 
-            // Sales Order List Modal
             showSalesOrderListModal: false,
             salesOrderListData: [],
 
-            // Customer Summary & Quick Order
             showQuickOrder: false,
             customerSummary: null,
             quickOrderTab: 'orders',
@@ -81,18 +78,17 @@ export class TodayVisit extends Component {
                 reason: "",
                 newBeat: null,
             },
-            allBeatsForSwap: [],       // All eligible beats to switch to (loaded on modal open)
-            switchBeatLoading: false,  // Loading flag for beat swap modal
+            allBeatsForSwap: [],       
+            switchBeatLoading: false,  
 
             visitCommentsForm: {
                 comments: "",
             },
 
-            // Today's KPI tracking
-            todayKpi: null,            // { targetVisits, targetOrders, actualVisits, actualOrders }
+            todayKpi: null,          
             kpiLoading: false,
 
-            // Beat switch history
+          
             beatSwitchHistory: [],
             showSwitchHistoryModal: false,
         });
@@ -167,22 +163,17 @@ export class TodayVisit extends Component {
                 }
             }
 
-            // Store ALL beats (unfiltered) for swap beat feature
             this.state.allBeatsToday = beats;
 
-            // Only show beats that are NOT fully completed
             this.state.beats = beats.filter(beat => {
-                // If beat has no customers, show it
                 if (!beat.beatLines || beat.beatLines.length === 0) {
                     return true;
                 }
 
-                // Check if all customers have been visited
                 const allVisited = beat.beatLines.every(line =>
                     line.visitStatus && line.visitStatus.status === 'completed'
                 );
 
-                // Only show if NOT all visited (i.e., at least one pending)
                 return !allVisited;
             });
             
@@ -202,7 +193,6 @@ export class TodayVisit extends Component {
         try {
             console.log("🔍 Checking day status for employee:", employeeId);
 
-            // Check for active visits
             const activeVisits = await this.orm.searchRead(
                 "visit.model",
                 [
@@ -236,7 +226,6 @@ export class TodayVisit extends Component {
             } else {
                 console.log("ℹ️ No active visit found");
                 
-                // Check if there's an active beat (in_progress status)
                 const today = new Date().toISOString().slice(0, 10);
                 const activeBeats = await this.orm.searchRead(
                     "beat.module",
@@ -259,8 +248,6 @@ export class TodayVisit extends Component {
                     }
                 }
             }
-
-            // Check today's attendance status
             const today = new Date().toISOString().slice(0, 10);
             
             const todayAttendance = await this.orm.searchRead(
@@ -334,8 +321,6 @@ export class TodayVisit extends Component {
         await this.checkDayStatus();
     }
 
-    // ==================== START DAY ====================
-
     openStartDayModal() {
         const employeeId = this.getEmployeeId();
         
@@ -354,7 +339,6 @@ export class TodayVisit extends Component {
             return;
         }
 
-        // Reset the form
         this.state.startDayForm = {
             todayWorkPlan: "Customer Visit",
             travelType: "",
@@ -363,10 +347,8 @@ export class TodayVisit extends Component {
             locationData: null,
         };
 
-        // Show the modal
         this.state.showStartDayModal = true;
         
-        // Automatically start capturing location
         this.captureStartDayLocation();
     }
 
@@ -583,7 +565,6 @@ export class TodayVisit extends Component {
         }
     }
 
-    // ==================== CUSTOMER SUMMARY ====================
     
     async loadCustomerSummary(partnerId) {
         if (!partnerId) return;
@@ -604,7 +585,7 @@ export class TodayVisit extends Component {
                 { order: "date_order desc" }
             );
 
-            // Get confirmed orders only for total sales calculation
+           
             const confirmedOrders = allOrders.filter(o => 
                 o.state === 'sale' || o.state === 'done'
             );
@@ -623,7 +604,6 @@ export class TodayVisit extends Component {
 
             const totalSales = confirmedOrders.reduce((sum, order) => sum + (order.amount_total || 0), 0);
 
-            // Build address string
             const addressParts = [];
             if (partner.street) addressParts.push(partner.street);
             if (partner.street2) addressParts.push(partner.street2);
@@ -641,7 +621,6 @@ export class TodayVisit extends Component {
                 orderCount: confirmedOrders.length,
                 visitCount: visits.length,
                 lastOrderDate: lastOrderDate,
-                // Additional customer details
                 category: partner.category_id && partner.category_id.length > 0
                     ? partner.category_id.map(c => c[1] || c).join(', ')
                     : '',
@@ -657,8 +636,6 @@ export class TodayVisit extends Component {
         }
     }
 
-    // ==================== VISIT LIST VIEW ====================
-    
     async openVisitListView() {
         if (!this.state.activeVisit) {
             this.notification.add("Please start a visit first", { type: "warning" });
@@ -673,7 +650,6 @@ export class TodayVisit extends Component {
                 { order: "actual_start_time desc" }
             );
 
-            // Compute order count for each visit from sale.order
             for (const visit of visits) {
                 try {
                     const orders = await this.orm.searchRead(
@@ -702,15 +678,10 @@ export class TodayVisit extends Component {
 
     formatDateTime(datetime) {
         if (!datetime) return "-";
-        
-        // Handle Odoo datetime format: "YYYY-MM-DD HH:MM:SS"
-        // Convert to local time for display
         let date;
         if (datetime.includes('T')) {
-            // Already ISO format
             date = new Date(datetime);
         } else {
-            // Odoo format with space - treat as UTC
             date = new Date(datetime.replace(' ', 'T') + 'Z');
         }
         
@@ -768,8 +739,7 @@ export class TodayVisit extends Component {
         }
     }
 
-    // ==================== SALES ORDER LIST ====================
-    
+
     async openSalesOrderList() {
         if (!this.state.activeVisit) {
             this.notification.add("Please start a visit first", { type: "warning" });
@@ -848,9 +818,7 @@ export class TodayVisit extends Component {
         };
         return stateMap[state] || state;
     }
-    
-    // ==================== QUICK ORDER ====================
-    
+
     async openQuickOrder() {
         if (!this.state.activeVisit) {
             this.notification.add("Please start a visit first", { type: "warning" });
@@ -917,9 +885,7 @@ export class TodayVisit extends Component {
     }
 
     filterProducts() {
-        let filtered = [...this.state.allProducts];
-
-        // Filter by category
+        let filtered = [...this.state.allProducts]; 
         if (this.state.selectedCategoryId) {
             const categId = parseInt(this.state.selectedCategoryId);
             filtered = filtered.filter(product =>
@@ -927,7 +893,6 @@ export class TodayVisit extends Component {
             );
         }
 
-        // Filter by search text
         if (this.state.productSearchText) {
             filtered = filtered.filter(product =>
                 product.name.toLowerCase().includes(this.state.productSearchText) ||
@@ -984,7 +949,6 @@ export class TodayVisit extends Component {
         try {
             const employeeId = this.getEmployeeId();
 
-            // Get the employee's user_id for the sale order
             let userId = false;
             try {
                 const [emp] = await this.orm.searchRead(
@@ -1010,7 +974,6 @@ export class TodayVisit extends Component {
             const orderIds = await this.orm.create("sale.order", [orderData]);
             const orderId = orderIds[0];
 
-            // Create order lines one by one using onchange to let Odoo set defaults
             for (const product of Object.values(this.state.selectedProducts)) {
                 const lineVals = {
                     order_id: orderId,
@@ -1108,7 +1071,6 @@ export class TodayVisit extends Component {
                 { order: "actual_start_time desc", limit: 20 }
             );
 
-            // Compute order count for each visit from sale.order
             for (const visit of visits) {
                 try {
                     const orders = await this.orm.searchRead(
@@ -1275,7 +1237,6 @@ export class TodayVisit extends Component {
         }
     }
 
-    // ==================== START VISIT ====================
     
     openStartVisitModal(beatLine, index) {
         if (!this.state.beatStarted) {
@@ -1377,7 +1338,6 @@ export class TodayVisit extends Component {
         }
     }
 
-    // ==================== END VISIT ====================
     
     openEndVisitModal() {
         if (!this.state.activeVisit) {
@@ -1428,7 +1388,6 @@ export class TodayVisit extends Component {
         }
     }
 
-    // ==================== SWITCH BEAT ==================== 
     
     initiateSwitchBeat(newBeat) {
         if (!this.state.beatStarted) {
@@ -1441,7 +1400,7 @@ export class TodayVisit extends Component {
             return;
         }
 
-        // Store the new beat in the form
+        
         this.state.switchBeatForm.newBeat = newBeat;
         this.state.switchBeatForm.reason = "";
         this.state.showSwitchBeatModal = true;
@@ -1484,8 +1443,6 @@ export class TodayVisit extends Component {
         try {
             const today = new Date().toISOString().slice(0, 10);
 
-            // Load all non-completed, non-swapped beats for this employee
-            // (regardless of date — unscheduled beats can also be swapped to)
             const beats = await this.orm.searchRead(
                 "beat.module",
                 [
@@ -1506,7 +1463,6 @@ export class TodayVisit extends Component {
                 beat.beatLines = beatLines;
                 beat.customerCount = beatLines.length;
 
-                // Check today's visits for each beat line
                 for (const line of beatLines) {
                     const visits = await this.orm.searchRead(
                         "visit.model",
@@ -1536,16 +1492,11 @@ export class TodayVisit extends Component {
     
 
     getAvailableBeatsForSwitch() {
-        // Use allBeatsForSwap which includes ALL pending/draft beats for this employee
-        // (not restricted to today's date — unscheduled beats can also be swapped to)
+
         return (this.state.allBeatsForSwap || []).filter(b => {
-            // Exclude the currently active beat
             if (b.id === this.state.selectedBeat?.id) return false;
 
-            // Only show beats that have at least one customer
             if (!b.beatLines || b.beatLines.length === 0) return false;
-
-            // Only show beats that have at least one incomplete (not visited) customer
             const hasIncompleteVisits = b.beatLines.some(line =>
                 !line.visitStatus || line.visitStatus.status !== 'completed'
             );
@@ -1575,27 +1526,24 @@ export class TodayVisit extends Component {
             console.log("New beat:", newBeatId, this.state.switchBeatForm.newBeat.beat_number);
             console.log("Reason:", reason);
 
-            // Call the backend method to handle the switch
             const result = await this.orm.call(
                 "beat.module",
-                "action_swap_beat",  // Backend method name stays the same
+                "action_swap_beat",  
                 [[oldBeatId], newBeatId, reason]
             );
 
             console.log("✅ Switch result:", result);
 
             if (result.success) {
-                // Reload beats data first
+  
                 await this.loadTodayBeats();
                 
-                // Find the new beat from the refreshed data
                 const newBeat = this.state.beats.find(b => b.id === newBeatId);
                 
                 if (newBeat) {
-                    // Update state to show the new beat as active
                     this.state.selectedBeat = newBeat;
                     this.state.currentBeatLineIndex = 0;
-                    this.state.beatStarted = true; // Keep beat started
+                    this.state.beatStarted = true; 
                     this.state.currentBeatLine = null;
                     
                     this.notification.add(
@@ -1619,10 +1567,7 @@ export class TodayVisit extends Component {
             });
         }
     }
-   
 
-    // ==================== OTHER METHODS ====================
-    
     openStartBeatModal(beat) {
         if (!this.state.dayStarted) {
             this.notification.add("Please start your day first", { type: "warning" });
@@ -1652,7 +1597,7 @@ export class TodayVisit extends Component {
         try {
             console.log("🚀 Starting beat:", this.state.selectedBeat.beat_number);
             
-            // Mark beat as "in_progress" using the action method
+            
             const result = await this.orm.call(
                 "beat.module",
                 "action_start_beat",
@@ -1695,7 +1640,7 @@ export class TodayVisit extends Component {
         try {
             console.log("🛑 Ending beat:", this.state.selectedBeat.beat_number);
             
-            // Mark beat as "completed" using the action method
+       
             const result = await this.orm.call(
                 "beat.module",
                 "action_complete_beat",
@@ -1719,7 +1664,6 @@ export class TodayVisit extends Component {
     }
     
 
-    // ==================== END DAY - SINGLE CLICK ====================
 
     async openEndDayModal() {
         if (this.state.activeVisit) {
@@ -1742,28 +1686,23 @@ export class TodayVisit extends Component {
             return;
         }
 
-        // Start processing immediately
         this.state.isProcessing = true;
 
         try {
-            // Show notification that we're capturing location
             this.notification.add("📍 Capturing location and ending day...", { type: "info" });
 
-            // Capture location
             const locationData = await this.captureLocationWithAddress();
 
             if (!locationData) {
                 throw new Error("Failed to capture location");
             }
 
-            // Show location captured
             let message = `✅ Location captured!\nAccuracy: ±${Math.round(locationData.accuracy)}m`;
             if (locationData.full_address) {
                 message += `\n📮 ${locationData.full_address}`;
             }
             this.notification.add(message, { type: "success", sticky: false });
 
-            // Now end the day
             console.log("=== Starting End Day Process ===");
             console.log("Location data:", locationData);
             console.log("Current attendance ID:", this.state.currentAttendanceId);
@@ -1910,7 +1849,6 @@ export class TodayVisit extends Component {
         return statusMap[beat.status] || { text: beat.status, class: "bg-secondary" };
     }
 
-    // ==================== TODAY'S KPI TRACKING ====================
 
     async loadTodayKpi() {
         const employeeId = this.getEmployeeId();
@@ -1922,7 +1860,6 @@ export class TodayVisit extends Component {
             const todayStart = today + ' 00:00:00';
             const todayEnd = today + ' 23:59:59';
 
-            // Today's completed visits (live count)
             const completedVisits = await this.orm.searchRead(
                 "visit.model",
                 [
@@ -1934,7 +1871,6 @@ export class TodayVisit extends Component {
                 ["id"]
             );
 
-            // Get employee's user_id once for order queries
             let empUserId = false;
             let actualOrdersToday = 0;
             try {
@@ -1961,7 +1897,6 @@ export class TodayVisit extends Component {
                 console.warn("Could not load today's orders for KPI:", e);
             }
 
-            // Load KPI targets — get targets and period for live actuals computation
             let targetVisits = 0;
             let targetOrders = 0;
             let periodActualVisits = 0;
@@ -1977,8 +1912,6 @@ export class TodayVisit extends Component {
                     targetVisits = kpiTargets[0].target_visits || 0;
                     targetOrders = kpiTargets[0].target_orders || 0;
 
-                    // Compute period actuals LIVE from visit.model and sale.order
-                    // so they always reflect real-time data after activities are performed
                     if (kpiTargets[0].period_id) {
                         const periodId = Array.isArray(kpiTargets[0].period_id)
                             ? kpiTargets[0].period_id[0]
@@ -1992,7 +1925,6 @@ export class TodayVisit extends Component {
                             const periodFrom = periods[0].date_from + ' 00:00:00';
                             const periodTo = periods[0].date_to + ' 23:59:59';
 
-                            // Live count: completed visits in the period
                             const periodVisits = await this.orm.searchRead(
                                 "visit.model",
                                 [
@@ -2005,7 +1937,6 @@ export class TodayVisit extends Component {
                             );
                             periodActualVisits = periodVisits.length;
 
-                            // Live count: confirmed sale orders in the period
                             if (empUserId) {
                                 const periodOrders = await this.orm.searchRead(
                                     "sale.order",
@@ -2029,18 +1960,15 @@ export class TodayVisit extends Component {
             const actualVisitsToday = completedVisits.length;
 
             this.state.todayKpi = {
-                // Today's actual (just today)
                 actualVisitsToday: actualVisitsToday,
                 actualOrdersToday: actualOrdersToday,
-                // Period target and live actual
                 targetVisits: targetVisits,
                 targetOrders: targetOrders,
                 periodActualVisits: periodActualVisits,
                 periodActualOrders: periodActualOrders,
-                // Remaining from period target
                 remainingVisits: Math.max(0, targetVisits - periodActualVisits),
                 remainingOrders: Math.max(0, targetOrders - periodActualOrders),
-                // Percentage
+
                 visitPct: targetVisits > 0 ? Math.min(100, Math.round((periodActualVisits / targetVisits) * 100)) : 0,
                 orderPct: targetOrders > 0 ? Math.min(100, Math.round((periodActualOrders / targetOrders) * 100)) : 0,
             };
@@ -2050,8 +1978,6 @@ export class TodayVisit extends Component {
             this.state.kpiLoading = false;
         }
     }
-
-    // ==================== BEAT SWITCH HISTORY ====================
 
     async loadBeatSwitchHistory() {
         const employeeId = this.getEmployeeId();

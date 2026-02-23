@@ -50,7 +50,6 @@ class HrEmployee(models.Model):
                 today_date = now_local.date()
                 
                 if check_in_date == today_date:
-                    # Same day - just return the existing attendance
                     _logger.info(f"Existing attendance is from today, returning it")
                     return {
                         'success': True,
@@ -59,7 +58,6 @@ class HrEmployee(models.Model):
                         'check_in': check_in_local.strftime('%Y-%m-%d %H:%M:%S')
                     }
                 else:
-                    # Old open attendance from previous day - auto-close it
                     _logger.warning(f"Found old open attendance from {check_in_date}, auto-closing it")
                     
                     old_checkout_time = check_in_local.replace(hour=23, minute=59, second=59)
@@ -88,7 +86,6 @@ class HrEmployee(models.Model):
                 'check_in': current_utc,
             }
 
-            # Add location data if provided
             if location_data:
                 attendance_vals.update({
                     'checkin_latitude': location_data.get('latitude'),
@@ -102,7 +99,6 @@ class HrEmployee(models.Model):
 
             attendance = HrAttendance.with_context(no_auto_checkout=True).create(attendance_vals)
             
-            # Convert to user timezone for display
             user_tz = self._get_user_timezone()
             user_timezone = pytz.timezone(user_tz)
             check_in_utc = pytz.UTC.localize(attendance.check_in)
@@ -128,7 +124,7 @@ class HrEmployee(models.Model):
         try:
             HrAttendance = self.env['hr.attendance'].sudo()
             
-            # Find attendance record
+           
             attendance = None
             if attendance_id:
                 attendance = HrAttendance.browse(attendance_id)
@@ -137,7 +133,6 @@ class HrEmployee(models.Model):
                 if attendance.employee_id.id != employee_id:
                     return {'success': False, 'error': 'Attendance record does not belong to this employee'}
             else:
-                # Find today's open attendance
                 user_tz = self._get_user_timezone()
                 user_timezone = pytz.timezone(user_tz)
                 now_user = datetime.now(user_timezone)
@@ -157,7 +152,7 @@ class HrEmployee(models.Model):
             if not attendance:
                 return {'success': False, 'error': 'No open attendance found. Please start your day first.'}
             
-            # Already checked out?
+            
             if attendance.check_out:
                 user_tz = self._get_user_timezone()
                 user_timezone = pytz.timezone(user_tz)
@@ -177,7 +172,7 @@ class HrEmployee(models.Model):
             _logger.info(f"Attempting to checkout attendance {attendance.id} using direct SQL")
             
             try:
-                # Step 1: Delete any existing overtime records for today
+                
                 today_date = checkout_time_utc.date()
                 
                 self.env.cr.execute("""
@@ -189,18 +184,18 @@ class HrEmployee(models.Model):
                 if deleted_count > 0:
                     _logger.info(f"Deleted {deleted_count} existing overtime records")
                 
-                # Step 2: Calculate worked hours manually
+                
                 check_in_time = attendance.check_in
                 worked_seconds = (checkout_time_utc - check_in_time).total_seconds()
                 worked_hours = worked_seconds / 3600.0
                 
-                # Step 3: Prepare update values
+                
                 update_vals = {
                     'check_out': checkout_time_utc,
                     'worked_hours': worked_hours,
                 }
                 
-                # Add location data if provided
+                
                 if location_data:
                     update_vals.update({
                         'checkout_latitude': location_data.get('latitude'),
@@ -212,7 +207,7 @@ class HrEmployee(models.Model):
                         'checkout_country': location_data.get('country'),
                     })
                 
-                # Build SQL UPDATE query
+                
                 set_parts = []
                 values = []
                 
@@ -233,12 +228,12 @@ class HrEmployee(models.Model):
                 
                 self.env.cr.execute(sql, values)
                 
-                # Step 4: Commit the transaction
+                
                 self.env.cr.commit()
                 
                 _logger.info(f"✓ Successfully checked out via SQL: attendance {attendance.id}, worked_hours: {worked_hours:.2f}")
                 
-                # Step 5: Reload the record to verify
+                
                 attendance.invalidate_recordset()
                 self.env.cr.execute("""
                     SELECT check_out, worked_hours
@@ -263,7 +258,7 @@ class HrEmployee(models.Model):
                     'error': f'Failed to record checkout: {str(e)}'
                 }
             
-            # Success! Convert to user timezone for display
+            
             user_tz = self._get_user_timezone()
             user_timezone = pytz.timezone(user_tz)
             check_out_utc = pytz.UTC.localize(checkout_time_utc)

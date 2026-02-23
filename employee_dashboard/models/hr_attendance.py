@@ -49,7 +49,6 @@ class HrAttendance(models.Model):
             
             address = location.raw.get('address', {})
             
-            # Extract address components
             city = (address.get('city') or 
                    address.get('town') or 
                    address.get('village') or 
@@ -58,7 +57,7 @@ class HrAttendance(models.Model):
             state = address.get('state', '')
             country = address.get('country', '')
             
-            # Build full address
+
             address_parts = []
             if address.get('house_number'):
                 address_parts.append(address.get('house_number'))
@@ -155,7 +154,6 @@ class HrAttendanceOvertime(models.Model):
         """
         for vals in vals_list:
             if 'employee_id' in vals and 'date' in vals:
-                # Check if record already exists
                 existing = self.sudo().search([
                     ('employee_id', '=', vals['employee_id']),
                     ('date', '=', vals['date'])

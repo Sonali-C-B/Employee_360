@@ -13,17 +13,15 @@ class KpiTargetDashboard extends Component {
         this.notification = useService("notification");
 
         this.state = useState({
-            rows: [],            // Individual target rows
-            teamRows: [],        // Team target rows
+            rows: [],            
+            teamRows: [],        
             kpiTypes: [],
             periods: [],
             selectedPeriodId: null,
             loading: true,
-            activeTab: "individual",  // "individual" | "team"
-            // Cell editing state
-            editingCell: null,   // format: "targetId__kpiKey"  (double underscore separator)
+            activeTab: "individual",  
+            editingCell: null,   
             editValue: "",
-            // Summary stats
             summary: {
                 totalIndividual: 0,
                 avgAchievement: 0,
@@ -36,10 +34,6 @@ class KpiTargetDashboard extends Component {
             await this.loadData();
         });
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Data Loading
-    // ─────────────────────────────────────────────────────────────────────────
 
     async loadData() {
         this.state.loading = true;
@@ -54,7 +48,6 @@ class KpiTargetDashboard extends Component {
             this.state.kpiTypes = data.kpi_types || [];
             this.state.periods = data.periods || [];
 
-            // Auto-select the first (most recent) period if none selected
             if (!this.state.selectedPeriodId && this.state.periods.length > 0) {
                 this.state.selectedPeriodId = this.state.periods[0].id;
                 await this.loadData();
@@ -85,9 +78,6 @@ class KpiTargetDashboard extends Component {
         };
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Event Handlers
-    // ─────────────────────────────────────────────────────────────────────────
 
     async onPeriodChange(ev) {
         const val = parseInt(ev.target.value);
@@ -97,17 +87,12 @@ class KpiTargetDashboard extends Component {
 
     setTab(tab) {
         this.state.activeTab = tab;
-        // Clear any active cell edit when switching tabs
         this.state.editingCell = null;
         this.state.editValue = "";
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Cell Editing (individual targets only)
-    // ─────────────────────────────────────────────────────────────────────────
 
     onCellClick(targetId, kpiKey) {
-        // Use double underscore as separator to avoid conflicts with kpi keys
         const cellKey = `${targetId}__${kpiKey}`;
         const row = this.state.rows.find(r => r.id === targetId);
         if (row) {
@@ -132,7 +117,6 @@ class KpiTargetDashboard extends Component {
     async saveCell() {
         if (!this.state.editingCell) return;
 
-        // Use double underscore separator — safe for all kpi keys
         const sepIdx = this.state.editingCell.indexOf("__");
         const targetId = parseInt(this.state.editingCell.slice(0, sepIdx));
         const kpiKey = this.state.editingCell.slice(sepIdx + 2);
@@ -166,10 +150,6 @@ class KpiTargetDashboard extends Component {
             this.state.editValue = "";
         }
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Navigation
-    // ─────────────────────────────────────────────────────────────────────────
 
     async openTargetForm(targetId) {
         await this.action.doAction({
@@ -219,9 +199,6 @@ class KpiTargetDashboard extends Component {
         });
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Display helpers
-    // ─────────────────────────────────────────────────────────────────────────
 
     getAchievementClass(pct) {
         if (pct >= 100) return "kpi-ach-excellent";
@@ -232,10 +209,10 @@ class KpiTargetDashboard extends Component {
 
     getProgressStyle(pct) {
         const clamped = Math.min(pct || 0, 100);
-        let color = "#dc3545"; // danger
-        if (clamped >= 100) color = "#198754"; // success
-        else if (clamped >= 75) color = "#ffc107"; // warning
-        else if (clamped >= 50) color = "#fd7e14"; // orange
+        let color = "#dc3545"; 
+        if (clamped >= 100) color = "#198754"; 
+        else if (clamped >= 75) color = "#ffc107"; 
+        else if (clamped >= 50) color = "#fd7e14"; 
         return `width: ${clamped}%; background-color: ${color};`;
     }
 

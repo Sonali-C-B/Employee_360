@@ -15,13 +15,12 @@ class VisitModel(models.Model):
     beat_id = fields.Many2one('beat.module', string='Beat')
     beat_line_id = fields.Many2one('beat.line', string='Beat Line')
     
-    # Visit Times
+
     planned_start_time = fields.Datetime(string='Planned Start Time')
     actual_start_time = fields.Datetime(string='Actual Start Time')
     planned_end_time = fields.Datetime(string='Planned End Time')
     actual_end_time = fields.Datetime(string='Actual End Time')
-    
-    # Visit Details
+
     visit_for = fields.Selection([
         ('Primary Customer', 'Primary Customer'),
         ('Secondary Customer', 'Secondary Customer'),
@@ -47,8 +46,7 @@ class VisitModel(models.Model):
         ('Office', 'Office'),
         ('Public transport', 'Public transport'),
     ], string='Vehicle Used')
-    
-    # Status
+
     status = fields.Selection([
         ('planned', 'Planned'),
         ('in_progress', 'In Progress'),
@@ -56,27 +54,23 @@ class VisitModel(models.Model):
         ('cancelled', 'Cancelled'),
     ], string='Status', default='planned', required=True)
     
-    # Productivity
     is_productive = fields.Boolean(string='Is Productive', default=True)
     productivity_reason = fields.Text(string='Non-Productive Reason')
     
-    # Comments and Images
     visit_comments = fields.Text(string='Visit Comments')
     store_image = fields.Binary(string='Store Image', attachment=True)
     store_image_filename = fields.Char(string='Store Image Filename')
-    
-    # Duration
+
     duration = fields.Float(string='Duration (Hours)', compute='_compute_duration', store=True)
     duration_display = fields.Char(string='Duration', compute='_compute_duration_display')
     
-    # Related Orders and Order Lines
     order_ids = fields.One2many('sale.order', 'visit_id', string='Orders')
     order_line_ids = fields.One2many('sale.order.line', 'visit_id', string='Order Lines')
     order_count = fields.Integer(string='Order Count', compute='_compute_order_count')
     total_order_amount = fields.Monetary(string='Total Order Amount', compute='_compute_total_order_amount', currency_field='currency_id')
     currency_id = fields.Many2one('res.currency', string='Currency', default=lambda self: self.env.company.currency_id)
     
-    # Company
+
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
     @api.constrains('status', 'store_image')
@@ -92,14 +86,12 @@ class VisitModel(models.Model):
         if vals.get('name', 'New') == 'New':
             vals['name'] = self.env['ir.sequence'].next_by_code('visit.model') or 'New'
         record = super(VisitModel, self).create(vals)
-        # Trigger KPI recompute when visit is created as completed
         if vals.get('status') == 'completed':
             record._trigger_kpi_recompute()
         return record
 
     def write(self, vals):
         result = super(VisitModel, self).write(vals)
-        # Trigger KPI recompute when status changes to completed
         if vals.get('status') == 'completed':
             self._trigger_kpi_recompute()
         return result

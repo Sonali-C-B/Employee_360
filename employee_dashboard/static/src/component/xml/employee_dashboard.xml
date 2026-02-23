@@ -2,7 +2,6 @@
     <t t-name="employee_dashboard.EmployeeComponent">
         <div class="p-3" style="display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden;">
             
-            <!-- Manager: Employee Selection Dropdown -->
             <div class="mb-3" style="flex-shrink: 0;" t-if="state.isManager">
                 <label>Select Employee:</label>
                 <select t-on-change="selectEmployee" class="form-select" t-model="state.selectedEmployee">
@@ -14,8 +13,6 @@
                     </t>
                 </select>
             </div>
-
-            <!-- Regular User: Show Employee Name -->
             <div class="mb-3" style="flex-shrink: 0;" t-else="">
                 <h5 class="mb-0">
                     <t t-if="state.details">
@@ -24,7 +21,6 @@
                 </h5>
             </div>
 
-            <!-- Navigation Tabs -->
             <ul class="nav nav-tabs" style="flex-shrink: 0;">
                 <li class="nav-item">
                     <a class="nav-link" t-att-class="{active: state.activeTab === 'details'}" t-on-click="() => this.changeTab('details')">Details</a>
@@ -58,7 +54,6 @@
                 </li>
             </ul>
 
-            <!-- Details Tab -->
             <t t-if="state.activeTab === 'details'">
                 <div class="mt-3" t-if="state.details">
                     <p>
@@ -79,7 +74,6 @@
                 </div>
             </t>
 
-            <!-- Visits Tab -->
             <t t-if="state.activeTab === 'visits'">
                 <div class="mt-3" t-if="state.selectedEmployee">
                     <VisitList t-props="{ employeeId: state.selectedEmployee }" t-key="state.selectedEmployee"/>
@@ -89,7 +83,6 @@
                 </div>
             </t>
 
-            <!-- Today Visit Tab - ONLY pass employeeId -->
             <t t-if="state.activeTab === 'todayvisit'">
                 <div class="mt-3" style="display: flex; flex-direction: column; min-height: 0;" t-if="state.selectedEmployee">
                     <TodayVisit t-props="{ employeeId: state.selectedEmployee }" t-key="state.selectedEmployee"/>
@@ -99,7 +92,6 @@
                 </div>
             </t>
 
-            <!-- Invoices Tab -->
             <t t-if="state.activeTab === 'invoices'">
                 <div class="mt-3" t-if="state.selectedEmployee">
                     <InvoiceList t-props="{ employeeId: state.selectedEmployee }" t-key="state.selectedEmployee"/>
@@ -109,7 +101,6 @@
                 </div>
             </t>
 
-            <!-- Orders Tab -->
             <t t-if="state.activeTab === 'orders'">
                 <div class="mt-3" t-if="state.selectedEmployee">
                     <OrdersList t-props="{ employeeId: state.selectedEmployee }" t-key="state.selectedEmployee"/>
@@ -119,7 +110,6 @@
                 </div>
             </t>
 
-            <!-- PJP Tab -->
             <t t-if="state.activeTab === 'pjp'">
                 <div class="mt-3" t-if="state.selectedEmployee">
                     <PJPList t-props="{ employeeId: state.selectedEmployee }" t-key="state.selectedEmployee"/>
@@ -129,7 +119,6 @@
                 </div>
             </t>
 
-            <!-- Expenses Tab -->
             <t t-if="state.activeTab === 'expenses'">
                 <div class="mt-3" t-if="state.selectedEmployee">
                     <ExpenseList t-props="{ employeeId: state.selectedEmployee }" t-key="state.selectedEmployee"/>
@@ -139,7 +128,6 @@
                 </div>
             </t>
 
-            <!-- Attendance Tab -->
             <t t-if="state.activeTab === 'attendance'">
                 <div class="mt-3" t-if="state.selectedEmployee">
                     <AttendanceList t-props="{ employeeId: state.selectedEmployee }" t-key="state.selectedEmployee"/>
@@ -149,14 +137,12 @@
                 </div>
             </t>
             
-            <!-- Summary Tab -->
             <t t-if="state.activeTab === 'summary'">
                 <div class="mt-3 alert alert-info">
                     Summary content coming soon.
                 </div>
             </t>
 
-            <!-- Incentives Tab -->
             <t t-if="state.activeTab === 'incentives'">
                 <div class="mt-3 alert alert-info">
                     Incentives content coming soon.

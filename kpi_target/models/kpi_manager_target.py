@@ -34,20 +34,17 @@ class KpiManagerTarget(models.Model):
         help="Distribute: Enter a total team target and allocate it among members.\n"
              "Individual: Set a separate target for each member independently.")
 
-    # ─── Total targets (Distribute mode input) ────────────────────────────────
     total_target_orders = fields.Float(string='Total Orders Target', default=0.0)
     total_target_visits = fields.Float(string='Total Visits Target', default=0.0)
     total_target_new_dealers = fields.Float(string='Total New Dealers Target', default=0.0)
     total_target_payment_collected = fields.Float(string='Total Payment Target', default=0.0)
     total_target_complaints_solved = fields.Float(string='Total Complaints Target', default=0.0)
 
-    # ─── Member targets (linked kpi.target records) ───────────────────────────
     member_target_ids = fields.One2many(
         'kpi.target', 'manager_target_id', string='Member Targets')
     member_count = fields.Integer(
         string='Team Members', compute='_compute_member_count', store=True)
 
-    # ─── Computed sum of member allocations ───────────────────────────────────
     team_allocated_orders = fields.Float(
         string='Allocated Orders', compute='_compute_team_totals', store=True)
     team_allocated_visits = fields.Float(
@@ -59,7 +56,6 @@ class KpiManagerTarget(models.Model):
     team_allocated_complaints_solved = fields.Float(
         string='Allocated Complaints', compute='_compute_team_totals', store=True)
 
-    # ─── Team actuals (sum of all members' actuals) ───────────────────────────
     team_actual_orders = fields.Float(
         string='Team Actual Orders', compute='_compute_team_actuals', store=True)
     team_actual_visits = fields.Float(
@@ -71,7 +67,6 @@ class KpiManagerTarget(models.Model):
     team_actual_complaints_solved = fields.Float(
         string='Team Actual Complaints', compute='_compute_team_actuals', store=True)
 
-    # ─── Team achievement percentages ─────────────────────────────────────────
     team_achievement_orders = fields.Float(
         string='Orders Achievement %', compute='_compute_team_achievement', store=True)
     team_achievement_visits = fields.Float(
@@ -85,7 +80,6 @@ class KpiManagerTarget(models.Model):
     team_overall_achievement = fields.Float(
         string='Overall Team Achievement %', compute='_compute_team_achievement', store=True)
 
-    # ─── Allocation balance (distribute mode) ────────────────────────────────
     unallocated_orders = fields.Float(
         string='Unallocated Orders', compute='_compute_unallocated', store=True)
     unallocated_visits = fields.Float(
@@ -101,10 +95,6 @@ class KpiManagerTarget(models.Model):
         help='True when all targets are fully allocated to team members.')
 
     notes = fields.Text(string='Notes')
-
-    # ──────────────────────────────────────────────────────────────────────────
-    # Compute methods
-    # ──────────────────────────────────────────────────────────────────────────
 
     @api.depends('manager_id', 'period_id')
     def _compute_name(self):
@@ -209,7 +199,6 @@ class KpiManagerTarget(models.Model):
                     rec.total_target_payment_collected - rec.team_allocated_payment_collected)
                 rec.unallocated_complaints_solved = (
                     rec.total_target_complaints_solved - rec.team_allocated_complaints_solved)
-                # Fully allocated = all unallocated values are ~0
                 rec.is_fully_allocated = all([
                     abs(rec.unallocated_orders) < 0.01 if rec.total_target_orders else True,
                     abs(rec.unallocated_visits) < 0.01 if rec.total_target_visits else True,
@@ -227,9 +216,6 @@ class KpiManagerTarget(models.Model):
                 rec.unallocated_complaints_solved = 0.0
                 rec.is_fully_allocated = True
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # Action methods
-    # ──────────────────────────────────────────────────────────────────────────
 
     def action_confirm(self):
         self.write({'state': 'confirmed'})

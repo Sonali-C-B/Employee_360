@@ -15,14 +15,13 @@ class SaleOrder(models.Model):
     @api.model
     def create(self, vals):
         order = super(SaleOrder, self).create(vals)
-        # If created from visit context, link it
+       
         if self._context.get('visit_id') and not order.visit_id:
             order.visit_id = self._context.get('visit_id')
         return order
 
     def write(self, vals):
         result = super(SaleOrder, self).write(vals)
-        # Trigger KPI recompute when order is confirmed or done
         if vals.get('state') in ('sale', 'done'):
             self._trigger_kpi_recompute()
         return result

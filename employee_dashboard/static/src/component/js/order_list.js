@@ -40,14 +40,12 @@ export class OrdersList extends Component {
     async applyOrderFilters() {
         const results =  await this.orm.call("hr.employee", "get_account_filtered_data", [this.props.employeeId, this.state.orderFilter]);
         this.state.orders = results || null;
-        // Reset expanded state when filters change
         this.state.expandedOrderId = null;
         this.state.expandedOrderLines = [];
     }
 
     async toggleOrderDetails(orderId, orderLineIds) {
         if (this.state.expandedOrderId === orderId) {
-            // Collapse if already expanded
             this.state.expandedOrderId = null;
             this.state.expandedOrderLines = [];
             return;

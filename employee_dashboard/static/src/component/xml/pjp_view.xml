@@ -3,7 +3,6 @@
     <t t-name="employee_dashboard.PJPList">
 
         <t t-if="state.showCustomerSelection">
-            <!-- Customer Selection View - Same as before -->
             <div style="flex: 1; display: flex; flex-direction: column; overflow-y: auto;">
                 <div class="d-flex align-items-center mb-3 pb-2 border-bottom" style="flex-shrink: 0;">
                     <button class="btn btn-primary me-3" t-on-click="goBackToPJP">
@@ -160,8 +159,7 @@
                             <h3 class="mb-0">
                                 <t t-esc="getMonthName()"/> <t t-esc="state.currentYear"/>
                             </h3>
-                            
-                            <!-- ROTATION FREQUENCY WITH VALIDATION -->
+                        
                             <div class="d-flex align-items-center gap-2 border-start ps-3">
                                 
                                 <input type="number" 
@@ -188,7 +186,6 @@
 
                 <div class="calendar-content-section">
                     <div class="row gx-3" style="height: 100%;">
-                        <!-- Left Sidebar: Draggable Beats -->
                         <div class="col-md-3 beats-sidebar">
                             <div class="beats-sidebar-content">
                                 <h5 class="mb-2">
@@ -251,7 +248,6 @@
                             </div>
                         </div>
 
-                        <!-- Right: Calendar -->
                         <div class="col-md-9 calendar-main-area">
                             <div class="calendar-scroll-wrapper">
                                 <div class="calendar-container">
@@ -308,7 +304,6 @@
         </t>
 
         <t t-else="">
-            <!-- Main PJP View - Same as before -->
             <div style="flex: 1; display: flex; flex-direction: column; overflow-y: auto; height: 100%; max-height: 100%;">
                 <div class="mb-3 d-flex gap-2" style="flex-shrink: 0;padding:5px;" >
                     <button class="btn btn-primary btn-sm" t-on-click="openCreatePJPModal">
@@ -411,7 +406,6 @@
             </div>
         </t>
 
-        <!-- CREATE PJP MODAL -->
         <t t-if="state.showCreatePJPModal">
             <div class="modal-backdrop fade show"></div>
             <div class="modal fade show d-block" tabindex="-1">
@@ -463,7 +457,6 @@
             </div>
         </t>
 
-        <!-- CLONE BEAT MODAL -->
         <t t-if="state.cloneBeatForm.show">
             <div class="modal-backdrop fade show"></div>
             <div class="modal fade show d-block" tabindex="-1">
@@ -499,7 +492,6 @@
             </div>
         </t>
 
-        <!-- STYLES -->
         <style>
             .calendar-view-wrapper {
                 display: flex;

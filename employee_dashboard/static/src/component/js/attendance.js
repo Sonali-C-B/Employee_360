@@ -61,9 +61,7 @@ export class AttendanceList extends Component {
         return `${year}-${month}-${day}`;
     }
 
-    /**
-     * Format time to local time string (HH:MM AM/PM)
-     */
+
     formatLocalTime(date) {
         if (!date) return "";
         return date.toLocaleTimeString('en-US', { 
@@ -84,7 +82,6 @@ export class AttendanceList extends Component {
         }
 
         try {
-            // Set default date range (current month)
             const today = new Date();
             const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
             const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
@@ -92,7 +89,6 @@ export class AttendanceList extends Component {
             this.state.attendanceFromDate = this.formatLocalDate(firstDay);
             this.state.attendanceToDate = this.formatLocalDate(lastDay);
 
-            // Load attendance data
             await this.loadAttendanceData();
         } catch (error) {
             console.error("Error loading attendance:", error);
@@ -152,7 +148,6 @@ export class AttendanceList extends Component {
 
             console.log("Loaded attendance records:", attendanceRecords.length);
 
-            // Process attendance records with proper timezone conversion and location data
             this.state.attendanceRecords = attendanceRecords.map(record => {
                 const checkInLocal = this.convertUTCToLocal(record.check_in);
                 const checkOutLocal = record.check_out ? this.convertUTCToLocal(record.check_out) : null;
@@ -180,11 +175,10 @@ export class AttendanceList extends Component {
                     const hasCheckedOut = record.check_out && record.check_out !== false;
                     
                     if (!hasCheckedOut) {
-                        // No check_out means still in progress
                         status = "In Progress";
                         endTime = "Not checked out yet";
                     } else {
-                        // Has check_out
+                        
                         if (dayOfWeek === 0) {
                             status = "Holiday";
                         } else {
@@ -193,13 +187,11 @@ export class AttendanceList extends Component {
                         endTime = this.formatLocalTime(checkOutLocal);
                     }
 
-                    // Calculate total working hours
                     if (hasCheckedOut && record.worked_hours > 0) {
                         const hours = Math.floor(record.worked_hours);
                         const minutes = Math.round((record.worked_hours - hours) * 60);
                         totalWorkingHrs = `${hours} hrs ${minutes} min`;
                     } else if (!hasCheckedOut) {
-                        // Still in progress - calculate current duration
                         const now = new Date();
                         const diffMs = now - checkInLocal;
                         const diffHours = diffMs / (1000 * 60 * 60);
@@ -220,7 +212,7 @@ export class AttendanceList extends Component {
                         endTime: endTime,
                         totalWorkingHrs: totalWorkingHrs,
                         
-                        // Check-in location data
+                        
                         checkinLatitude: record.checkin_latitude || null,
                         checkinLongitude: record.checkin_longitude || null,
                         checkinAccuracy: record.checkin_accuracy || null,
@@ -229,7 +221,7 @@ export class AttendanceList extends Component {
                         checkinState: record.checkin_state || null,
                         checkinCountry: record.checkin_country || null,
                         
-                        // Check-out location data
+                        
                         checkoutLatitude: record.checkout_latitude || null,
                         checkoutLongitude: record.checkout_longitude || null,
                         checkoutAccuracy: record.checkout_accuracy || null,
@@ -255,7 +247,6 @@ export class AttendanceList extends Component {
         }
     }
 
-    // Public method to allow external refresh
     async refresh() {
         console.log("🔄 External refresh triggered for attendance");
         await this.loadAttendanceData();

@@ -71,10 +71,7 @@ export class EmployeeComponent extends Component {
             this.state.selectedEmployee = this.state.currentUserEmployeeId;
             await this.loadEmployeeDetails(this.state.currentUserEmployeeId);
         } else if (this.state.isManager && this.state.employees.length > 0) {
-            // Optionally auto-select first employee for managers
-            // Uncomment below if you want this behavior:
-            // this.state.selectedEmployee = this.state.employees[0].id;
-            // await this.loadEmployeeDetails(this.state.employees[0].id);
+            
         }
     }
 
@@ -82,7 +79,7 @@ export class EmployeeComponent extends Component {
         const id = parseInt(ev.target.value);
         this.state.selectedEmployee = id || null;
         
-        console.log("Selected employee ID:", id); // DEBUG
+        console.log("Selected employee ID:", id); 
         
         if (!id) {
             this.state.userId = null;
@@ -105,7 +102,7 @@ export class EmployeeComponent extends Component {
             if (employeeData.length > 0) {
                 this.state.details = employeeData[0];
                 this.state.userId = employeeData[0].user_id?.[0] || null;
-                console.log("Employee details loaded:", this.state.details); // DEBUG
+                console.log("Employee details loaded:", this.state.details); 
             }
         } catch (error) {
             console.error("Error loading employee details:", error);

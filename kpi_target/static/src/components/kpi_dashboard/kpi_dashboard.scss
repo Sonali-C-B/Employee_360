@@ -1,4 +1,3 @@
-// ─── KPI Target Dashboard Styles ──────────────────────────────────────────────
 
 .kpi-dashboard {
     padding: 20px;
@@ -8,7 +7,6 @@
     overflow-x: hidden;
     box-sizing: border-box;
 
-    // ── Header ──────────────────────────────────────────────────────────────
     .kpi-dashboard-header {
         display: flex;
         align-items: center;
@@ -53,7 +51,6 @@
         }
     }
 
-    // ── Loading ──────────────────────────────────────────────────────────────
     .kpi-loading {
         display: flex;
         align-items: center;
@@ -63,7 +60,6 @@
         color: #6c757d;
     }
 
-    // ── Summary Cards ────────────────────────────────────────────────────────
     .kpi-summary-cards {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -98,8 +94,6 @@
         margin-top: 4px;
         font-weight: 500;
     }
-
-    // ── Tabs ─────────────────────────────────────────────────────────────────
     .kpi-tabs {
         display: flex;
         gap: 4px;
@@ -147,7 +141,6 @@
         color: #fff;
     }
 
-    // ── Empty State ───────────────────────────────────────────────────────────
     .kpi-empty {
         text-align: center;
         padding: 60px 20px;
@@ -156,7 +149,6 @@
         box-shadow: 0 1px 4px rgba(0,0,0,0.06);
     }
 
-    // ── Table ─────────────────────────────────────────────────────────────────
     .kpi-table-wrapper {
         background: #fff;
         border-radius: 10px;
@@ -242,7 +234,6 @@
         color: #d1e7dd !important;
     }
 
-    // ── Row coloring by achievement ────────────────────────────────────────
     .kpi-row {
         &:hover { background: rgba(0,0,0,0.02); }
         &.kpi-ach-excellent { background: rgba(25, 135, 84, 0.05); }
@@ -251,13 +242,10 @@
         &.kpi-ach-low       { background: rgba(220, 53, 69, 0.04); }
     }
 
-    // ── Achievement text colors ────────────────────────────────────────────
     .kpi-ach-excellent { color: #198754 !important; font-weight: 700; }
     .kpi-ach-good      { color: #856404 !important; font-weight: 600; }
     .kpi-ach-average   { color: #b45309 !important; font-weight: 600; }
     .kpi-ach-low       { color: #dc3545 !important; font-weight: 600; }
-
-    // ── Target cells (editable) ───────────────────────────────────────────
     .kpi-target-cell {
         background: #eef4ff;
         cursor: pointer;
@@ -289,7 +277,6 @@
         padding: 3px 6px;
     }
 
-    // ── Actual cells ─────────────────────────────────────────────────────
     .kpi-actual-cell {
         background: #f0fff4;
     }
@@ -311,7 +298,6 @@
         white-space: nowrap;
     }
 
-    // ── Overall cell ─────────────────────────────────────────────────────
     .kpi-overall-cell {
         min-width: 130px;
     }
@@ -338,7 +324,6 @@
         text-align: right;
     }
 
-    // ── Employee cell ─────────────────────────────────────────────────────
     .kpi-employee-cell {
         display: flex;
         flex-direction: column;

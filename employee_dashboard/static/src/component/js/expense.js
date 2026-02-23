@@ -27,7 +27,6 @@ export class ExpenseList extends Component {
         if (!this.props.employeeId) return;
 
         try {
-            // Set default date range (current month)
             const today = new Date();
             const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
             const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
@@ -36,7 +35,6 @@ export class ExpenseList extends Component {
             this.state.expenseToDate = lastDay.toISOString().split('T')[0];
             this.state.expenseStatus = "all";
 
-            // Load expense data
             await this.loadExpenseData();
         } catch (error) {
             console.error("Error loading expenses:", error);
@@ -81,7 +79,6 @@ export class ExpenseList extends Component {
                 { order: "date desc" }
             );
 
-            // Group expenses by month
             const expensesByMonth = {};
 
             expenseRecords.forEach(record => {
@@ -102,7 +99,6 @@ export class ExpenseList extends Component {
                 const amount = record.total_amount || 0;
                 const productName = record.product_id ? record.product_id[1].toLowerCase() : '';
 
-                // Categorize expenses
                 if (productName.includes('travel') || productName.includes('ta')) {
                     expensesByMonth[monthKey].ta += amount;
                 } else if (productName.includes('da') || productName.includes('allowance')) {

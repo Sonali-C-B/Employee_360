@@ -23,7 +23,7 @@
                        t-on-change="applyInvoiceFilters" />
             </div>
 
-            <!-- 3. End Date -->
+            
             <div style="flex: 1 1 150px;">
                 <label>End Date</label>
                 <input type="date"
@@ -33,7 +33,6 @@
                        t-on-change="applyInvoiceFilters" />
             </div>
 
-            <!-- 4. Status -->
             <div style="flex: 1 1 150px;">
                 <label>Status</label>
                 <select

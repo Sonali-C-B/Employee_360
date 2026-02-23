@@ -34,7 +34,6 @@ class KpiTarget(models.Model):
         ('done', 'Done'),
     ], string='Status', default='draft')
 
-    # Link to team target (optional)
     manager_target_id = fields.Many2one(
         'kpi.manager.target', string='Team Target',
         ondelete='cascade', index=True,
@@ -43,7 +42,6 @@ class KpiTarget(models.Model):
     item_ids = fields.One2many('kpi.target.item', 'target_id', string='Target Items')
     actual_ids = fields.One2many('kpi.actual', 'target_id', string='Actual Entries')
 
-    # ─── Target fields (editable) ──────────────────────────────────────────────
     target_orders = fields.Float(string='Target Orders', default=0.0,
                                  help='Number of orders to be placed in this period')
     target_visits = fields.Float(string='Target Visits', default=0.0,
@@ -55,7 +53,6 @@ class KpiTarget(models.Model):
     target_complaints_solved = fields.Float(string='Target Complaints Solved', default=0.0,
                                             help='Number of complaints to resolve')
 
-    # ─── Actual fields (computed from manual entries + system data) ────────────
     actual_orders = fields.Float(
         string='Actual Orders', compute='_compute_actuals', store=True)
     actual_visits = fields.Float(
@@ -67,7 +64,6 @@ class KpiTarget(models.Model):
     actual_complaints_solved = fields.Float(
         string='Actual Complaints Solved', compute='_compute_actuals', store=True)
 
-    # ─── Achievement % fields (computed) ──────────────────────────────────────
     achievement_orders = fields.Float(
         string='Orders Achievement %', compute='_compute_achievements', store=True)
     achievement_visits = fields.Float(
@@ -81,23 +77,17 @@ class KpiTarget(models.Model):
     overall_achievement = fields.Float(
         string='Overall Achievement %', compute='_compute_achievements', store=True)
 
-    # ──────────────────────────────────────────────────────────────────────────
-
     @api.depends('employee_id', 'period_id')
     def _compute_name(self):
         for rec in self:
             parts = [rec.employee_id.name or '', rec.period_id.name or '']
             rec.name = ' / '.join(p for p in parts if p) or 'New Target'
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # Compute: Actuals from manual entries + system data
-    # ──────────────────────────────────────────────────────────────────────────
 
     @api.depends('actual_ids', 'actual_ids.kpi_type', 'actual_ids.value',
                  'employee_id', 'period_id')
     def _compute_actuals(self):
         for record in self:
-            # Manual actual entries (used for New Dealers, Payment Collected, Complaints Solved)
             manual = {
                 'orders': 0.0,
                 'visits': 0.0,
@@ -112,12 +102,6 @@ class KpiTarget(models.Model):
             employee = record.employee_id
             period = record.period_id
 
-            # ── System-computed actuals ────────────────────────────────────────
-            #   Visits           = count of completed visits in the period
-            #   Orders           = count of all sale orders in the period
-            #   New Dealers      = manual entry only
-            #   Payment Collected= manual entry only
-            #   Complaints Solved= manual entry only
             sys_visits = 0.0
             sys_orders = 0.0
 
@@ -125,7 +109,6 @@ class KpiTarget(models.Model):
                 date_from = str(period.date_from) + ' 00:00:00'
                 date_to = str(period.date_to) + ' 23:59:59'
 
-                # Visits: count of completed visits in the period
                 if 'visit.model' in self.env:
                     try:
                         completed_visits = self.env['visit.model'].search([
@@ -138,7 +121,6 @@ class KpiTarget(models.Model):
                     except Exception:
                         pass
 
-                # Orders: all sale orders for this employee in the period
                 if 'sale.order' in self.env and employee.user_id:
                     try:
                         sale_orders = self.env['sale.order'].search([
@@ -150,17 +132,11 @@ class KpiTarget(models.Model):
                     except Exception:
                         pass
 
-            # Use system value if it is greater than manual, otherwise use manual
             record.actual_visits = max(sys_visits, manual['visits'])
             record.actual_orders = max(sys_orders, manual['orders'])
-            # New Dealers, Payment Collected, Complaints Solved: manual entry only
             record.actual_new_dealers = manual['new_dealers']
             record.actual_payment_collected = manual['payment_collected']
             record.actual_complaints_solved = manual['complaints_solved']
-
-    # ──────────────────────────────────────────────────────────────────────────
-    # Compute: Achievement percentages
-    # ──────────────────────────────────────────────────────────────────────────
 
     @api.depends(
         'target_orders', 'target_visits', 'target_new_dealers',
@@ -193,9 +169,6 @@ class KpiTarget(models.Model):
             record.overall_achievement = round(
                 sum(achieved) / len(achieved), 2) if achieved else 0.0
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # Sync target items (denormalized store)
-    # ──────────────────────────────────────────────────────────────────────────
 
     def sync_target_items(self):
         for record in self:
@@ -233,10 +206,6 @@ class KpiTarget(models.Model):
             self.sync_target_items()
         return result
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # State transitions
-    # ──────────────────────────────────────────────────────────────────────────
-
     def action_confirm(self):
         self.write({'state': 'confirmed'})
 
@@ -246,10 +215,7 @@ class KpiTarget(models.Model):
     def action_reset_draft(self):
         self.write({'state': 'draft'})
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # OWL Dashboard RPC methods
-    # ──────────────────────────────────────────────────────────────────────────
-
+ 
     def _get_live_actuals(self, employee, period):
         """Compute visits and orders actuals live from source records.
 
@@ -300,8 +266,6 @@ class KpiTarget(models.Model):
 
         rows = []
         for target in targets:
-            # Compute visits and orders live so the dashboard always shows
-            # up-to-date actuals regardless of stored-field recompute state.
             live_visits, live_orders = self._get_live_actuals(
                 target.employee_id, target.period_id)
 
@@ -349,7 +313,6 @@ class KpiTarget(models.Model):
                 },
             })
 
-        # Team targets summary
         team_domain = [('period_id', '=', period_id)] if period_id else []
         team_targets = self.env['kpi.manager.target'].search(team_domain, order='manager_id')
         team_rows = []

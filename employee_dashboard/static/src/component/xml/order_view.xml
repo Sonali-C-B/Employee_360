@@ -23,7 +23,6 @@
                        t-on-change="applyOrderFilters" />
             </div>
 
-            <!-- 3. End Date -->
             <div style="flex: 1 1 150px;">
                 <label>End Date</label>
                 <input type="date"
@@ -33,7 +32,6 @@
                        t-on-change="applyOrderFilters" />
             </div>
 
-            <!-- 4. Status -->
             <div style="flex: 1 1 150px;">
                 <label>Status</label>
                 <select
@@ -70,7 +68,6 @@
                                     <i t-attf-class="fa {{state.expandedOrderId === l.id ? 'fa-chevron-up' : 'fa-chevron-down'}}"></i>
                                 </td>
                             </tr>
-                            <!-- Expanded Order Lines -->
                             <t t-if="state.expandedOrderId === l.id">
                                 <tr>
                                     <td colspan="7" class="p-0">

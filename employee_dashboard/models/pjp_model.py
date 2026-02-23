@@ -21,7 +21,7 @@ class HrEmployee(models.Model):
         :param rotation_frequency: Number of days for one complete rotation cycle
         :return: dict with success status and message
         """
-        # Get first and last day of the month
+        
         first_day = datetime(year, month, 1).date()
         if month == 12:
             last_day = datetime(year + 1, 1, 1).date() - timedelta(days=1)
@@ -30,15 +30,15 @@ class HrEmployee(models.Model):
         
         today = fields.Date.today()
         
-        # Determine the actual start date for rotation
+        
         if first_day < today <= last_day:
-            # Current month: start from today (don't assign to past dates)
+            
             start_date = today
         elif first_day >= today:
-            # Future month: start from first day of month
+            
             start_date = first_day
         else:
-            # Past month: not allowed
+            
             return {
                 'success': False,
                 'message': f'Cannot rotate beats in past months. Please select current or future month.'
@@ -46,7 +46,7 @@ class HrEmployee(models.Model):
         
         days_in_range = (last_day - start_date).days + 1
 
-        # Get all beats with assigned dates in this month
+        
         beats_with_dates = self.env['beat.module'].search([
             ('employee_id', '=', self.id),
             ('beat_date', '>=', first_day),
@@ -60,7 +60,7 @@ class HrEmployee(models.Model):
                 'message': f'No beats assigned in {first_day.strftime("%B %Y")}. Please assign beats to dates first.'
             }
 
-        # Get unique beats (preserve order of first occurrence)
+        
         beats_dict = OrderedDict()
         for beat in beats_with_dates:
             if beat.id not in beats_dict:
@@ -69,47 +69,39 @@ class HrEmployee(models.Model):
         beats = list(beats_dict.values())
         total_beats = len(beats)
 
-        # Validate rotation frequency
+        
         if rotation_frequency < total_beats:
             return {
                 'success': False,
                 'message': f'Rotation frequency ({rotation_frequency}) must be at least equal to number of beats ({total_beats}).'
             }
 
-        # Clear all existing assignments for this employee in the rotation range (from start_date to last_day)
         self.env['beat.module'].search([
             ('employee_id', '=', self.id),
             ('beat_date', '>=', start_date),
             ('beat_date', '<=', last_day)
         ]).write({'beat_date': False})
 
-        # Apply rotation pattern starting from start_date
-        current_date = start_date  # <-- FIX: Start from today in current month
+        current_date = start_date  
         assignments_made = 0
         new_beats_created = 0
         rotation_cycles = 0
 
         while current_date <= last_day:
-            # Calculate position in rotation cycle
             day_in_cycle = assignments_made % rotation_frequency
             
-            # Check if this day should have a beat assigned
             if day_in_cycle < total_beats:
                 beat_index = day_in_cycle
                 original_beat = beats[beat_index]
                 
-                # Check if this is the first use of this beat
                 if rotation_cycles == 0:
-                    # First cycle: use original beat
                     original_beat.write({'beat_date': current_date})
                 else:
-                    # Subsequent cycles: create NEW beat with same customers
                     beat_lines = self.env['beat.line'].search([
                         ('beat_id', '=', original_beat.id)
                     ])
                     
-                    # Create new beat — preserve the original beat_number so
-                    # rotated copies are identifiable as the same beat route.
+                   
                     new_beat = self.env['beat.module'].create({
                         'name': f"{original_beat.name} (Rotation {rotation_cycles + 1})",
                         'employee_id': self.id,
@@ -117,7 +109,7 @@ class HrEmployee(models.Model):
                         'beat_number': original_beat.beat_number,
                     })
                     
-                    # Clone beat lines to new beat
+                    
                     for line in beat_lines:
                         self.env['beat.line'].create({
                             'beat_id': new_beat.id,
@@ -127,12 +119,10 @@ class HrEmployee(models.Model):
                         })
                     
                     new_beats_created += 1
-            # else: Empty day in rotation cycle (no beat assigned)
             
             current_date += timedelta(days=1)
             assignments_made += 1
             
-            # Check if we completed a full rotation cycle
             if assignments_made > 0 and assignments_made % rotation_frequency == 0:
                 rotation_cycles += 1
 
@@ -153,16 +143,16 @@ class HrEmployee(models.Model):
         Only includes FUTURE dates (today and onwards)
         Single beat per day - creates NEW beat records for each PJP item
         """
-        # Convert string dates to date objects
+        
         if isinstance(start_date, str):
             start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
         if isinstance(end_date, str):
             end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
 
-        # Get today's date
+        
         today = fields.Date.today()
 
-        # Validate dates
+        
         if start_date < today:
             return {
                 'success': False,
@@ -175,7 +165,6 @@ class HrEmployee(models.Model):
                 'message': 'End date must be on or after start date.'
             }
 
-        # Get all beats with assigned dates for this employee in date range (future dates only)
         beats_with_dates = self.env['beat.module'].search([
             ('employee_id', '=', self.id),
             ('beat_date', '!=', False),
@@ -190,7 +179,6 @@ class HrEmployee(models.Model):
                 'message': f'No beats found with assigned future dates between {start_date} and {end_date}. Please assign beats to dates in calendar view first.'
             }
 
-        # Create ONE PJP for the entire date range
         pjp = self.env['pjp.model'].create({
             'name': f'PJP - {self.name} - {start_date} to {end_date}',
             'employee_id': self.id,
@@ -199,7 +187,6 @@ class HrEmployee(models.Model):
             'state': 'draft',
         })
 
-        # Create PJP items referencing the EXISTING beats (no new beat creation)
         pjp_items = []
         sequence = 10
         dates_processed = set()
@@ -212,9 +199,6 @@ class HrEmployee(models.Model):
 
             dates_processed.add(beat_date)
 
-            # Reference the existing beat directly — do NOT create a new beat
-            # (creating a new beat for the same employee+date would violate
-            #  the ONE BEAT PER DAY constraint)
             pjp_items.append({
                 'pjp_id': pjp.id,
                 'employee_id': self.id,

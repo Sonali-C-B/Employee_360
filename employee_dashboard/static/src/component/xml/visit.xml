@@ -1,15 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <templates xml:space="preserve">
 
-
-    <!-- ========================================================================
-         VISIT LIST TEMPLATE
-         ======================================================================== -->
-    
     <t t-name="employee_dashboard.VisitList">
         <div style="flex: 1; display: flex; flex-direction: column; overflow-y: auto; height: 100%;">
-            
-            <!-- Header Section -->
+           
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="flex-shrink: 0;">
                 <h4 class="mb-0">
                     <i class="fa fa-history me-2"></i>
@@ -36,19 +30,15 @@
                 Please select an employee to view visits.
             </div>
 
-            <!-- Loading State -->
             <div t-elif="state.loading" class="text-center py-5">
                 <i class="fa fa-spinner fa-spin fa-3x text-primary"></i>
                 <p class="mt-3 text-muted">Loading visits...</p>
             </div>
-
-            <!-- No Visits -->
             <div t-elif="state.visits.length === 0" class="alert alert-warning">
                 <i class="fa fa-exclamation-triangle me-2"></i>
                 No visits found.
             </div>
 
-            <!-- Visits Table -->
             <div t-else="" style="flex: 1; overflow-y: auto;">
                 <table class="table table-sm table-hover">
                     <thead class="table-light sticky-top">
@@ -114,7 +104,6 @@
                 </table>
             </div>
 
-            <!-- Pagination -->
             <div t-if="state.visits.length > 0" class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" style="flex-shrink: 0;">
                 <div class="text-muted">
                     Showing <strong><t t-esc="state.visits.length"/></strong> visits

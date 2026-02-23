@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         KPI TARGET PERIOD VIEWS
-    ═══════════════════════════════════════════════════════════════════════════ -->
+
 
     <record id="view_kpi_target_period_list" model="ir.ui.view">
         <field name="name">kpi.target.period.list</field>
@@ -72,11 +70,6 @@
         </field>
     </record>
 
-
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         KPI MANAGER TARGET (TEAM TARGET) VIEWS
-    ═══════════════════════════════════════════════════════════════════════════ -->
-
     <record id="view_kpi_manager_target_list" model="ir.ui.view">
         <field name="name">kpi.manager.target.list</field>
         <field name="model">kpi.manager.target</field>
@@ -126,7 +119,6 @@
                 </header>
                 <sheet>
 
-                    <!-- ── Stat buttons ─────────────────────────────────── -->
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_member_targets" type="object"
                                 class="oe_stat_button" icon="fa-users">
@@ -141,14 +133,12 @@
                         </button>
                     </div>
 
-                    <!-- ── Title ────────────────────────────────────────── -->
                     <div class="oe_title">
                         <h1>
                             <field name="name" readonly="1" placeholder="Team Target"/>
                         </h1>
                     </div>
 
-                    <!-- ── Basic info ────────────────────────────────────── -->
                     <group>
                         <group string="Assignment">
                             <field name="manager_id" options="{'no_create': True}"/>
@@ -171,12 +161,9 @@
                         </group>
                     </group>
 
-                    <!-- ═══════════════════════════════════════════════════
-                         DISTRIBUTE MODE: Total targets + allocation balance
-                    ════════════════════════════════════════════════════════ -->
+                
                     <div invisible="assignment_mode != 'distribute'">
 
-                        <!-- Total Target Inputs -->
                         <div class="o_section_title" style="margin: 16px 0 8px 0; font-weight: 600; font-size: 14px; color: #555;">
                             Step 1: Enter Total Team Targets
                         </div>
@@ -191,8 +178,6 @@
                                 <field name="total_target_complaints_solved"/>
                             </group>
                         </group>
-
-                        <!-- Allocation Balance Table -->
                         <div class="o_section_title" style="margin: 16px 0 8px 0; font-weight: 600; font-size: 14px; color: #555;">
                             Allocation Balance (Total Target vs Sum of Member Targets)
                         </div>
@@ -286,11 +271,9 @@
 
                     </div>
 
-                    <!-- ── Member Targets table ──────────────────────────── -->
                     <notebook>
                         <page string="Team Member Targets" name="member_targets">
 
-                            <!-- Action bar above table -->
                             <div class="d-flex justify-content-between align-items-center mb-2 pt-1">
                                 <span class="text-muted" style="font-size: 13px;">
                                     <i class="fa fa-info-circle"/>
@@ -320,13 +303,11 @@
                                     <field name="employee_id" required="1" string="Employee"/>
                                     <field name="period_id" column_invisible="1"/>
                                     <field name="manager_target_id" column_invisible="1"/>
-                                    <!-- Target columns -->
                                     <field name="target_orders" string="Orders Target"/>
                                     <field name="target_visits" string="Visits Target"/>
                                     <field name="target_new_dealers" string="New Dealers" optional="show"/>
                                     <field name="target_payment_collected" string="Payment" optional="show"/>
                                     <field name="target_complaints_solved" string="Complaints" optional="show"/>
-                                    <!-- Actual columns -->
                                     <field name="actual_orders" string="Actual Orders" readonly="1"
                                            decoration-success="actual_orders >= target_orders"
                                            decoration-danger="target_orders &gt; 0 and actual_orders &lt; target_orders"
@@ -338,7 +319,6 @@
                                     <field name="actual_new_dealers" string="Act. Dealers" readonly="1" optional="show"/>
                                     <field name="actual_payment_collected" string="Act. Payment" readonly="1" optional="show"/>
                                     <field name="actual_complaints_solved" string="Act. Complaints" readonly="1" optional="show"/>
-                                    <!-- Achievement -->
                                     <field name="overall_achievement" string="Overall %" readonly="1" widget="progressbar"/>
                                     <field name="state" widget="badge"
                                            decoration-info="state == 'draft'"
@@ -349,7 +329,6 @@
                             </field>
                         </page>
 
-                        <!-- Team Achievement Summary -->
                         <page string="Team Achievement Summary" name="team_achievement">
                             <group>
                                 <group string="Team Actuals (Auto-computed from All Members)">
@@ -429,10 +408,6 @@
     </record>
 
 
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         KPI TARGET (INDIVIDUAL) VIEWS
-    ═══════════════════════════════════════════════════════════════════════════ -->
-
     <record id="view_kpi_target_list" model="ir.ui.view">
         <field name="name">kpi.target.list</field>
         <field name="model">kpi.target</field>
@@ -454,13 +429,11 @@
                        decoration-info="state == 'draft'"
                        decoration-success="state == 'confirmed'"
                        decoration-muted="state == 'done'"/>
-                <!-- Target columns -->
                 <field name="target_orders" string="Orders Target" optional="show"/>
                 <field name="target_visits" string="Visits Target" optional="show"/>
                 <field name="target_new_dealers" string="New Dealers Target" optional="show"/>
                 <field name="target_payment_collected" string="Payment Target" optional="show"/>
                 <field name="target_complaints_solved" string="Complaints Target" optional="show"/>
-                <!-- Actual columns -->
                 <field name="actual_orders" string="Actual Orders"
                        decoration-success="actual_orders >= target_orders and target_orders &gt; 0"
                        decoration-danger="actual_orders &lt; target_orders and target_orders &gt; 0"
@@ -472,7 +445,6 @@
                 <field name="actual_new_dealers" string="Actual Dealers" optional="show"/>
                 <field name="actual_payment_collected" string="Actual Payment" optional="show"/>
                 <field name="actual_complaints_solved" string="Actual Complaints" optional="show"/>
-                <!-- Overall achievement -->
                 <field name="overall_achievement" string="Overall %" widget="progressbar"/>
             </list>
         </field>
@@ -494,7 +466,6 @@
                 </header>
                 <sheet>
 
-                    <!-- Overall achievement stat -->
                     <div class="oe_button_box" name="button_box">
                         <div class="oe_stat_button" style="cursor: default;">
                             <div class="o_field_widget o_stat_info">
@@ -505,12 +476,10 @@
                         </div>
                     </div>
 
-                    <!-- Title -->
                     <div class="oe_title">
                         <h1><field name="name" readonly="1" placeholder="Target Reference"/></h1>
                     </div>
 
-                    <!-- Assignment info -->
                     <group>
                         <group string="Assignment">
                             <field name="employee_id" options="{'no_create': True}"/>
@@ -531,7 +500,6 @@
                         </group>
                     </group>
 
-                    <!-- Targets vs Actuals table -->
                     <notebook>
                         <page string="Targets vs Actuals" name="targets_actuals">
                             <div class="row">
@@ -662,7 +630,6 @@
                             </div>
                         </page>
 
-                        <!-- Manual Actual Entries -->
                         <page string="Manual Actual Entries" name="actual_entries">
                             <div class="alert alert-warning" role="alert" style="margin-bottom: 12px;">
                                 <i class="fa fa-exclamation-triangle me-1"/>
@@ -783,10 +750,6 @@
         <field name="search_view_id" ref="view_kpi_actual_search"/>
     </record>
 
-
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         OWL DASHBOARD CLIENT ACTION
-    ═══════════════════════════════════════════════════════════════════════════ -->
 
     <record id="action_kpi_dashboard" model="ir.actions.client">
         <field name="name">KPI Dashboard</field>
